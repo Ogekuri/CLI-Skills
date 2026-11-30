@@ -103,7 +103,7 @@ Assumptions:
 - **DES-063**: MUST create missing destination directories before copying skill files.
 - **DES-064**: MUST continue installation for remaining enabled CLIs after an adapter installation failure.
 - **DES-065**: MUST implement the `show` report in a dedicated `src/cli_skills/show.py` module exposing table rendering and a home-directory override.
-- **DES-066**: MUST render every `show` table with box-drawing borders using `┌ ─ ┬ ┐ │ ├ ┼ ┤ └ ┴ ┘` and word-wrapped cell content.
+- **DES-066**: MUST render every `show` table with rounded box-drawing borders `╭ ╮ ╰ ╯`, connectors `─ │ ┬ ┴`, the double-line header separator `╞ ═ ╪ ╡`, and word-wrapped cell content.
 - **DES-067**: MUST organize every skill support file under exactly one canonical subdirectory of the skill directory: `scripts`, `references`, `assets`, or `images`.
 - **DES-068**: MUST place shell and Python scripts for a skill under its `scripts` subdirectory.
 - **DES-069**: MUST place Markdown support files for a skill under its `references` subdirectory.
@@ -149,6 +149,8 @@ Assumptions:
 - **DES-118**: MUST implement one deterministic tree renderer in `src/cli_skills/render.py` shared by `--print` and `--info` using `├── `, `└── `, and four-character ancestor segments.
 - **DES-119**: MUST render metadata and tables as attached detail lines that never carry structural markers and reuse the owning node detail prefix.
 - **DES-120**: MUST render every table through one formatter computing column widths from Unicode display width with one padding space per side and aligned borders.
+- **DES-195**: MUST render every program-generated table with rounded corner borders `╭ ╮ ╰ ╯` and single-line connectors from `─ │ ┬ ┴ ├ ┼ ┤` on its frame.
+- **DES-196**: MUST render the header separator row of every program-generated table as a double line built from the separator characters `═ ╤ ╧ ╞ ╪ ╡`.
 - **DES-121**: MUST render an empty array without a table as an attached hint containing a complete, schema-valid `--set` command.
 - **DES-122**: MUST render `--print` leaves as `token = <JSON value> (default)` or `token = <JSON value> (custom | default: <JSON default>)`.
 - **DES-123**: MUST attach an `Idx | Value` table with contiguous zero-based indices to every non-empty array parameter rendered by `--print`.

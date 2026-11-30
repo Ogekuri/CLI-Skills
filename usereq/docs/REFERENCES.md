@@ -861,7 +861,7 @@ Destination entries outside manifest skill names are preserved.
 
 ---
 
-# render.py | Python | 184L | 13 symbols | 4 imports | 14 comments
+# render.py | Python | 196L | 13 symbols | 4 imports | 14 comments
 > Path: `src/cli_skills/render.py`
 - @brief Deterministic tree and table rendering primitives shared by every hierarchical command.
 - @details The renderer is data driven: a `Node` tree of real configuration nodes
@@ -914,16 +914,16 @@ from typing import Iterable, Sequence
 - @return {int} Display width in terminal columns.
 - @satisfies DES-120
 
-### fn `def render_table(headers: Sequence[str], rows: Iterable[Sequence[str]]) -> list[str]` (L85-117)
+### fn `def render_table(headers: Sequence[str], rows: Iterable[Sequence[str]]) -> list[str]` (L85-118)
 - @brief Render one rectangular box-drawing table with measured column widths.
-- @details Column widths derive from the maximum display width of the header and every cell, with one padding space per side. Border characters `┌ ┬ ┐ ├ ┼ ┤ └ ┴ ┘ ─ │` align on shared column boundaries. Cells are never truncated; every row MUST supply exactly one cell per column.
+- @details Column widths derive from the maximum display width of the header and every cell, with one padding space per side. Rounded corners `╭ ╮ ╰ ╯` and single-line connectors `─ │ ┬ ┴` frame the table, and the header separator is the double line `╞ ═ ╪ ╡`. Cells are never truncated; every row MUST supply exactly one cell per column.
 - @param headers {Sequence[str]} Column header labels.
 - @param rows {Iterable[Sequence[str]]} Row cell values.
 - @return {list[str]} Rendered table lines without prefixes and without newlines.
 - @throws {ValueError} When no column is declared, a row has the wrong cell count, or a cell is not a single physical line.
-- @satisfies DES-120 DES-121 DES-123
+- @satisfies DES-120 DES-121 DES-123 DES-195 DES-196
 
-### fn `def _emit_node(node: Node, ancestors: tuple[bool, ...], is_last: bool, lines: list[str]) -> None` `priv` (L118-141)
+### fn `def _emit_node(node: Node, ancestors: tuple[bool, ...], is_last: bool, lines: list[str]) -> None` `priv` (L119-142)
 - @brief Emit one real node, its attached details, and its real children.
 - @details The ancestor tuple records only whether each real ancestor has a later real sibling. Detail lines reuse that prefix plus exactly one own continuation segment and never carry tree markers.
 - @param node {Node} Real node to emit.
@@ -934,23 +934,28 @@ from typing import Iterable, Sequence
 - @throws {ValueError} When a heading or detail is not a single physical line.
 - @satisfies DES-118 DES-119
 
-### fn `def _border(widths: Sequence[int], left: str, middle: str, right: str) -> str` `priv` (L142-154)
+### fn `def _border(` `priv` (L143-148)
+
+### fn `def _row(cells: Sequence[str], widths: Sequence[int]) -> list[str]` `priv` (L167-181)
 - @brief Build one table border line aligned with the measured column widths.
+- @brief Build one padded table row.
+- @details The fill character repeats per column segment, so the single-line
+frame and the double-line header separator share one width
+algorithm.
 - @param widths {Sequence[int]} Content width of every column.
 - @param left {str} Left border character.
 - @param middle {str} Column separator character.
 - @param right {str} Right border character.
-- @return {str} Border line.
-- @satisfies DES-120
-
-### fn `def _row(cells: Sequence[str], widths: Sequence[int]) -> list[str]` `priv` (L155-169)
-- @brief Build one padded table row.
+- @param fill {str} Horizontal segment fill; `─` on frame borders, `═` on
+the header separator.
 - @param cells {Sequence[str]} Cell values matching the declared columns.
 - @param widths {Sequence[int]} Content width of every column.
+- @return {str} Border line.
 - @return {list[str]} Single rendered row line.
+- @satisfies DES-120 DES-195 DES-196
 - @satisfies DES-120
 
-### fn `def _check_line(text: str, role: str) -> str` `priv` (L170-185)
+### fn `def _check_line(text: str, role: str) -> str` `priv` (L182-197)
 - @brief Enforce the single-physical-line invariant for one rendered string.
 - @details Rejects embedded newlines, carriage returns, tabs, and other control characters so one logical line stays one output line.
 - @param text {str} Candidate heading, detail, or cell.
@@ -970,11 +975,11 @@ from typing import Iterable, Sequence
 |`Node`|class|pub|31-47|class Node|
 |`render_tree`|fn|pub|48-67|def render_tree(root: Node) -> str|
 |`display_width`|fn|pub|68-84|def display_width(text: str) -> int|
-|`render_table`|fn|pub|85-117|def render_table(headers: Sequence[str], rows: Iterable[S...|
-|`_emit_node`|fn|priv|118-141|def _emit_node(node: Node, ancestors: tuple[bool, ...], i...|
-|`_border`|fn|priv|142-154|def _border(widths: Sequence[int], left: str, middle: str...|
-|`_row`|fn|priv|155-169|def _row(cells: Sequence[str], widths: Sequence[int]) -> ...|
-|`_check_line`|fn|priv|170-185|def _check_line(text: str, role: str) -> str|
+|`render_table`|fn|pub|85-118|def render_table(headers: Sequence[str], rows: Iterable[S...|
+|`_emit_node`|fn|priv|119-142|def _emit_node(node: Node, ancestors: tuple[bool, ...], i...|
+|`_border`|fn|priv|143-148|def _border(|
+|`_row`|fn|priv|167-181|def _row(cells: Sequence[str], widths: Sequence[int]) -> ...|
+|`_check_line`|fn|priv|182-197|def _check_line(text: str, role: str) -> str|
 
 
 ---
@@ -1334,18 +1339,18 @@ from .targets import TARGETS, resolve_home
 
 ### fn `def render_table(` (L64-67)
 
-### fn `def border(left: str, middle: str, right: str) -> str` (L90-92)
+### fn `def border(left: str, middle: str, right: str, fill: str = "─") -> str` (L90-92)
 - @brief Render a box-drawing-bordered grid table with aligned and wrapped cells.
 - @details Column widths are the longest cell capped by `max_width`; the
-header opens with a `┌─┬┐` border and closes with an `├─┼┤`
-separator, rows are emitted between `│` verticals, and the table
-ends with a `└─┴┘` border. Multi-line cells are padded to the row
-height.
+header opens with the rounded `╭─┬╮` border, the header separator
+is the double line `╞═╪╡`, rows are emitted between `│` verticals,
+and the table ends with the rounded `╰─┴╯` border. Multi-line
+cells are padded to the row height.
 - @param headers {Sequence[str]} Column header labels.
 - @param rows {Iterable[Sequence[str]]} Row cell values; short rows are padded.
 - @param max_width {int} Maximum column width in characters.
 - @return {str} Rendered table text without trailing newline.
-- @satisfies DES-066
+- @satisfies DES-066 DES-195 DES-196
 
 ### fn `def render(cells: Sequence[str]) -> list[str]` (L97-115)
 
@@ -1409,7 +1414,7 @@ installed)` rows.
 |`STATUS_STALE`|var|pub|27||
 |`_wrap`|fn|priv|30-63|def _wrap(text: str, width: int) -> list[str]|
 |`render_table`|fn|pub|64-67|def render_table(|
-|`border`|fn|pub|90-92|def border(left: str, middle: str, right: str) -> str|
+|`border`|fn|pub|90-92|def border(left: str, middle: str, right: str, fill: str ...|
 |`render`|fn|pub|97-115|def render(cells: Sequence[str]) -> list[str]|
 |`_resource_rows`|fn|priv|123-124|def _resource_rows(|
 |`_cli_rows`|fn|priv|146-148|def _cli_rows(|

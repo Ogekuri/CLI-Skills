@@ -86,15 +86,16 @@ def render_table(headers: Sequence[str], rows: Iterable[Sequence[str]]) -> list[
     """
     @brief Render one rectangular box-drawing table with measured column widths.
     @details Column widths derive from the maximum display width of the header
-             and every cell, with one padding space per side. Border characters
-             `┌ ┬ ┐ ├ ┼ ┤ └ ┴ ┘ ─ │` align on shared column boundaries. Cells are
-             never truncated; every row MUST supply exactly one cell per column.
+             and every cell, with one padding space per side. Rounded corners
+             `╭ ╮ ╰ ╯` and single-line connectors `─ │ ┬ ┴` frame the table, and
+             the header separator is the double line `╞ ═ ╪ ╡`. Cells are never
+             truncated; every row MUST supply exactly one cell per column.
     @param headers {Sequence[str]} Column header labels.
     @param rows {Iterable[Sequence[str]]} Row cell values.
     @return {list[str]} Rendered table lines without prefixes and without newlines.
     @throws {ValueError} When no column is declared, a row has the wrong cell
              count, or a cell is not a single physical line.
-    @satisfies DES-120 DES-121 DES-123
+    @satisfies DES-120 DES-121 DES-123 DES-195 DES-196
     """
     labels = [_check_line(str(header), "table header") for header in headers]
     if not labels:
@@ -106,12 +107,12 @@ def render_table(headers: Sequence[str], rows: Iterable[Sequence[str]]) -> list[
             raise ValueError(f"Table row has {len(cells)} cells; expected {len(labels)}.")
         data.append(cells)
     widths = [max(display_width(cells[column]) for cells in [labels, *data]) for column in range(len(labels))]
-    lines = [_border(widths, "┌", "┬", "┐")]
+    lines = [_border(widths, "╭", "┬", "╮")]
     lines.extend(_row(labels, widths))
-    lines.append(_border(widths, "├", "┼", "┤"))
+    lines.append(_border(widths, "╞", "╪", "╡", "═"))
     for cells in data:
         lines.extend(_row(cells, widths))
-    lines.append(_border(widths, "└", "┴", "┘"))
+    lines.append(_border(widths, "╰", "┴", "╯"))
     return lines
 
 
@@ -139,17 +140,28 @@ def _emit_node(node: Node, ancestors: tuple[bool, ...], is_last: bool, lines: li
         _emit_node(child, ancestors + (not is_last,), index == total - 1, lines)
 
 
-def _border(widths: Sequence[int], left: str, middle: str, right: str) -> str:
+def _border(
+    widths: Sequence[int],
+    left: str,
+    middle: str,
+    right: str,
+    fill: str = "─",
+) -> str:
     """
     @brief Build one table border line aligned with the measured column widths.
+    @details The fill character repeats per column segment, so the single-line
+             frame and the double-line header separator share one width
+             algorithm.
     @param widths {Sequence[int]} Content width of every column.
     @param left {str} Left border character.
     @param middle {str} Column separator character.
     @param right {str} Right border character.
+    @param fill {str} Horizontal segment fill; `─` on frame borders, `═` on
+             the header separator.
     @return {str} Border line.
-    @satisfies DES-120
+    @satisfies DES-120 DES-195 DES-196
     """
-    return left + middle.join("─" * (width + 2) for width in widths) + right
+    return left + middle.join(fill * (width + 2) for width in widths) + right
 
 
 def _row(cells: Sequence[str], widths: Sequence[int]) -> list[str]:

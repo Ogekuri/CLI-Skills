@@ -69,15 +69,15 @@ def render_table(
     """
     @brief Render a box-drawing-bordered grid table with aligned and wrapped cells.
     @details Column widths are the longest cell capped by `max_width`; the
-             header opens with a `┌─┬┐` border and closes with an `├─┼┤`
-             separator, rows are emitted between `│` verticals, and the table
-             ends with a `└─┴┘` border. Multi-line cells are padded to the row
-             height.
+             header opens with the rounded `╭─┬╮` border, the header separator
+             is the double line `╞═╪╡`, rows are emitted between `│` verticals,
+             and the table ends with the rounded `╰─┴╯` border. Multi-line
+             cells are padded to the row height.
     @param headers {Sequence[str]} Column header labels.
     @param rows {Iterable[Sequence[str]]} Row cell values; short rows are padded.
     @param max_width {int} Maximum column width in characters.
     @return {str} Rendered table text without trailing newline.
-    @satisfies DES-066
+    @satisfies DES-066 DES-195 DES-196
     """
     data = [[str(cell) for cell in row] for row in rows]
     columns = len(headers)
@@ -87,12 +87,12 @@ def render_table(
         lengths.extend(len(row[index]) for row in data if index < len(row))
         widths.append(max(1, min(max(lengths), max(1, max_width))))
 
-    def border(left: str, middle: str, right: str) -> str:
-        return left + middle.join("─" * (width + 2) for width in widths) + right
+    def border(left: str, middle: str, right: str, fill: str = "─") -> str:
+        return left + middle.join(fill * (width + 2) for width in widths) + right
 
-    top = border("┌", "┬", "┐")
-    separator = border("├", "┼", "┤")
-    bottom = border("└", "┴", "┘")
+    top = border("╭", "┬", "╮")
+    separator = border("╞", "╪", "╡", "═")
+    bottom = border("╰", "┴", "╯")
 
     def render(cells: Sequence[str]) -> list[str]:
         wrapped = [

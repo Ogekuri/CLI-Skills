@@ -27,7 +27,7 @@ from cli_skills import configops, configview, core, render, schema, settings
 
 
 SEGMENTS = (render.CONTINUE, render.INDENT)
-TABLE_START = ("┌", "├", "└", "│")
+TABLE_START = ("╭", "╞", "╰", "│")
 
 
 def split_line(line: str) -> tuple[list[str], str | None, str]:
@@ -157,7 +157,7 @@ def char_columns(text: str) -> dict[str, list[int]]:
     positions: dict[str, list[int]] = {}
     column = 0
     for char in text:
-        if char in "┌┬┐├┼┤└┴┘│─":
+        if char in "╭╮╰╯╞╪╡╤╧═│─┬┴├┼┤":
             positions.setdefault(char, []).append(column)
         column += render.display_width(char)
     return positions
@@ -189,13 +189,15 @@ def validate_tables(lines: list[str]) -> int:
         total = render.display_width(top)
         widths = {render.display_width(line) for line in table}
         assert widths == {total}, table
-        assert top[0] == "┌" and top[-1] == "┐", table
-        assert bottom[0] == "└" and bottom[-1] == "┘", table
-        assert columns.get("┌") == [0] and columns.get("┐") == [total - 1], table
+        assert top[0] == "╭" and top[-1] == "╮", table
+        assert bottom[0] == "╰" and bottom[-1] == "╯", table
+        assert columns.get("╭") == [0] and columns.get("╮") == [total - 1], table
         assert char_columns(bottom).get("┴") == boundaries, table
         for line in table[1:-1]:
-            if line[0] == "├":
-                assert char_columns(line).get("┼") == boundaries, table
+            if line[0] == "╞":
+                separator_columns = char_columns(line)
+                assert separator_columns.get("╪") == boundaries, table
+                assert "═" in separator_columns, table
             else:
                 assert line[0] == "│", table
                 assert char_columns(line).get("│") == sorted([0, total - 1, *boundaries]), table
@@ -636,12 +638,12 @@ class ConfigViewTests(unittest.TestCase):
             "Application_Configuration - Current configuration\n"
             "└── Global - [Path: Global] Global user configuration file\n"
             "    └── enabled = (2 items | row target: Global:enabled:<Idx> | add: Global:enabled:+)\n"
-            "        ┌─────┬──────────┐\n"
+            "        ╭─────┬──────────╮\n"
             "        │ Idx │ Value    │\n"
-            "        ├─────┼──────────┤\n"
+            "        ╞═════╪══════════╡\n"
             '        │ 0   │ "claude" │\n'
             '        │ 1   │ "pi"     │\n'
-            "        └─────┴──────────┘",
+            "        ╰─────┴──────────╯",
         )
 
     def test_full_info(self):
@@ -664,9 +666,9 @@ class ConfigViewTests(unittest.TestCase):
             "        Delete item : --unset Global:enabled:0\n"
             "        Reset array : --unset Global:enabled\n"
             "        Allowed Values:\n"
-            "        ┌─────────────┬─────────┬──────────────────────────┐\n"
+            "        ╭─────────────┬─────────┬──────────────────────────╮\n"
             "        │ Value       │ Default │ Meaning                  │\n"
-            "        ├─────────────┼─────────┼──────────────────────────┤\n"
+            "        ╞═════════════╪═════════╪══════════════════════════╡\n"
             "        │ antigravity │ no      │ Google Antigravity       │\n"
             "        │ claude      │ no      │ Claude Code CLI          │\n"
             "        │ codex       │ no      │ OpenAI Codex CLI         │\n"
@@ -674,7 +676,7 @@ class ConfigViewTests(unittest.TestCase):
             "        │ openclaw    │ no      │ OpenClaw agent workspace │\n"
             "        │ opencode    │ no      │ OpenCode CLI             │\n"
             "        │ pi          │ no      │ Pi coding agent          │\n"
-            "        └─────────────┴─────────┴──────────────────────────┘",
+            "        ╰─────────────┴─────────┴──────────────────────────╯",
         )
 
     def test_print_subtree_is_unconnected_root(self):
@@ -686,12 +688,12 @@ class ConfigViewTests(unittest.TestCase):
         self.assertEqual(
             configview.render_print({"enabled": ["claude", "pi"]}, "Global:enabled"),
             "enabled = (2 items | row target: Global:enabled:<Idx> | add: Global:enabled:+)\n"
-            "    ┌─────┬──────────┐\n"
+            "    ╭─────┬──────────╮\n"
             "    │ Idx │ Value    │\n"
-            "    ├─────┼──────────┤\n"
+            "    ╞═════╪══════════╡\n"
             '    │ 0   │ "claude" │\n'
             '    │ 1   │ "pi"     │\n'
-            "    └─────┴──────────┘",
+            "    ╰─────┴──────────╯",
         )
 
     def test_info_subtree_is_unconnected_root(self):
