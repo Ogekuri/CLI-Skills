@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.12.0](https://github.com/Ogekuri/CLI-Skills/compare/v0.11.0..v0.12.0) - 2026-11-30
+### 🚜  Changes
+- print installation status table instead of evidence lines [useReq] *(install)*
+  REQ-030: install now prints an Installation Status summary table with one
+  row per manifest skill and enabled CLI.
+  REQ-057/DES-200: rows carry Type, Name, CLI, Enabled, Installed columns and
+  mark each installation OK or FAILED.
+  Replace installer.install_enabled with install_status_rows returning outcome
+  rows plus failure diagnostics; continue after per-CLI failures.
+  _install gates the no-CLI informational message on the enabled configuration.; Update README install-output bullet, WORKFLOW.md call traces, REFERENCES.md.
+
 ## [0.11.0](https://github.com/Ogekuri/CLI-Skills/compare/v0.10.0..v0.11.0) - 2026-11-30
 ### ⛰️  Features
 - Update gitalias config.
@@ -381,6 +392,7 @@
 - \[0.9.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.9.0
 - \[0.10.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.10.0
 - \[0.11.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.11.0
+- \[0.12.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.12.0
 
 [0.1.0]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.1.0..v0.2.0
@@ -393,3 +405,4 @@
 [0.9.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.8.0..v0.9.0
 [0.10.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.9.0..v0.10.0
 [0.11.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.10.0..v0.11.0
+[0.12.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.11.0..v0.12.0
