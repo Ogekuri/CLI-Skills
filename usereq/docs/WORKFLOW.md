@@ -93,8 +93,11 @@
       - `save_config(config, home)`: persist enabled CLI names without the disabled CLI atomically [`src/cli_skills/settings.py`]
         - `config_path(home)`: resolve configuration file path [`src/cli_skills/settings.py`]
         - `_sync_directory(directory)`: fsync the configuration directory [`src/cli_skills/settings.py`]
-    - `_install(home)`: install resources for enabled CLIs and print per-CLI installed skill counts and names (`install` branch) [`src/cli_skills/core.py`]
-      - `install_enabled(home)`: orchestrate per-CLI installation [`src/cli_skills/installer.py`]
+    - `_install(home)`: install resources for enabled CLIs and print the installation status table (`install` branch) [`src/cli_skills/core.py`]
+      - `load_config(home)`: load enabled CLI names for the no-CLI gate [`src/cli_skills/settings.py`]
+        - `config_path(home)`: resolve configuration file path [`src/cli_skills/settings.py`]
+        - `_unique_strings(value)`: normalize enabled CLI names [`src/cli_skills/settings.py`]
+      - `install_status_rows(home)`: install per enabled CLI and build outcome rows [`src/cli_skills/installer.py`]
         - `load_config(home)`: load enabled CLI names [`src/cli_skills/settings.py`]
           - `config_path(home)`: resolve configuration file path [`src/cli_skills/settings.py`]
           - `_unique_strings(value)`: normalize enabled CLI names [`src/cli_skills/settings.py`]
@@ -109,6 +112,7 @@
             - `skills_dir(home)`: resolve adapter skill destination [`src/cli_skills/targets.py`]
               - `resolve_home(home)`: resolve explicit or platform home [`src/cli_skills/targets.py`]
             - `sync_skill_tree(source, destination)`: copy packaged tree, overwrite files, prune absent destination entries [`src/cli_skills/targets.py`]
+      - `render_table(INSTALL_STATUS_HEADERS, rows)`: render the installation summary table [`src/cli_skills/render.py`]
     - `_uninstall(home)`: remove installed resources for enabled CLIs (`uninstall` branch) [`src/cli_skills/core.py`]
       - `uninstall_enabled(home)`: orchestrate per-CLI uninstallation [`src/cli_skills/installer.py`]
         - `load_config(home)`: load enabled CLI names [`src/cli_skills/settings.py`]
@@ -259,7 +263,7 @@
   - Loop/Block: child runs to completion while parent blocks.
   - Stop: child exits; returncode is returned to `_post_upgrade_install()` and propagated as the `--upgrade` exit code.
 - **Internal Call-Trace Tree**: none (no internal functions; the child runs the freshly upgraded external `cli-skills` package)
-- **External Boundaries**: `cli-skills` executable (`install` command: manifest-driven skill synchronization with per-CLI count and installed-name report)
+- **External Boundaries**: `cli-skills` executable (`install` command: manifest-driven skill synchronization with the `Installation Status` outcome table report)
 
 ## Communication Edges
 

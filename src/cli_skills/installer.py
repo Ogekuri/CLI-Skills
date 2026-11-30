@@ -33,8 +33,8 @@ class InstallSummary:
     """
     @brief Summarize one CLI installation result.
     @details Carries the canonical CLI name, installed skill count, and sorted
-             installed skill directory names for reporting.
-    @satisfies REQ-030 REQ-057
+             installed skill directory names returned by `install_target`.
+    @satisfies REQ-029
     """
 
     ## @brief Canonical CLI name.
@@ -107,7 +107,7 @@ def install_target(
     @return {InstallSummary} Installed skill count and names.
     @throws {InstallError} When a manifest-listed source path is missing.
     @throws {OSError} When copying, pruning, or directory creation fails.
-    @satisfies REQ-029 REQ-030 REQ-057 DES-055 DES-056 DES-057 DES-062
+    @satisfies REQ-029 DES-055 DES-056 DES-057 DES-062
     """
     skills = _skill_directories(resources_root, catalog.get("skills", []))
     skill_count = target.install_skills(skills, home)
@@ -118,18 +118,25 @@ def install_target(
     )
 
 
-def install_enabled(
+def install_status_rows(
     home: Path | None = None,
-) -> tuple[list[InstallSummary], list[str]]:
+) -> tuple[list[tuple[str, str, str, str, str]], list[str]]:
     """
-    @brief Install bundled resources for every enabled CLI.
+    @brief Install bundled resources for every enabled CLI and build outcome rows.
     @details Loads user configuration and builds the resource catalog once.
-             Processes each enabled CLI independently and collects failures
-             without stopping remaining CLI processing.
+             Installs every manifest skill into each enabled CLI and emits one
+             outcome row per manifest skill and enabled CLI pair, in manifest
+             skill order grouped per enabled CLI configuration order. Rows use
+             the `(type, name, cli, enabled, installed)` shape with fixed
+             `Skill` type and `yes` enabled values and an installed value of
+             `OK` on success or `FAILED` when the CLI installation raises. A
+             failing CLI marks its rows `FAILED` while remaining CLI
+             processing continues. A catalog build failure yields no rows and
+             one `catalog:` diagnostic.
     @param home {Path | None} Optional home-directory override.
-    @return {tuple[list[InstallSummary], list[str]]} Installation summaries and
-            failure diagnostics; both empty when no CLI is enabled.
-    @satisfies REQ-029 REQ-030 REQ-031 REQ-032 DES-064 DES-073
+    @return {tuple[list[tuple[str, str, str, str, str]], list[str]]} Outcome
+            rows and failure diagnostics; both empty when no CLI is enabled.
+    @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 DES-064 DES-073
     """
     enabled = load_config(home)["enabled"]
     if not enabled:
@@ -138,18 +145,23 @@ def install_enabled(
         catalog = build_catalog()
     except (OSError, SkillLayoutError) as exc:
         return [], [f"catalog: {exc}"]
-    summaries: list[InstallSummary] = []
+    names = [entry.get("name", "") for entry in catalog.get("skills", [])]
+    rows: list[tuple[str, str, str, str, str]] = []
     errors: list[str] = []
     for name in enabled:
         target = resolve_target(name)
         if target is None:
             errors.append(f"Unsupported CLI: {name}")
+            rows.extend(("Skill", skill, name, "yes", "FAILED") for skill in names)
             continue
         try:
-            summaries.append(install_target(target, catalog, home=home))
+            install_target(target, catalog, home=home)
+            status = "OK"
         except (InstallError, OSError) as exc:
             errors.append(f"{target.name}: {exc}")
-    return summaries, errors
+            status = "FAILED"
+        rows.extend(("Skill", skill, target.name, "yes", status) for skill in names)
+    return rows, errors
 
 
 def uninstall_target(

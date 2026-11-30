@@ -212,6 +212,7 @@ Assumptions:
 - **DES-193**: MUST verify the release-workflow artifact reuse and the absence of build, `scripts/build.sh`, `scripts/pre-release-check.sh`, and build-preparatory steps through a unit test that parses `release-pypi.yml`.
 - **DES-198**: MUST verify through a unit test that `scripts/pre-release-check.sh` performs no `dist/` filesystem operation and builds into a temporary directory outside the repository.
 - **DES-199**: MUST remove files, directories, and symbolic links inside the release output directory without filtering by entry name, type, or version.
+- **DES-200**: MUST render the `install` summary table titled `Installation Status` with columns `Type`, `Name`, `CLI`, `Enabled`, and `Installed`.
 
 Canonical skill support layout; support subdirectories are optional and `SKILL.md` is the only file at the skill root:
 
@@ -261,7 +262,7 @@ Canonical skill support layout; support subdirectories are optional and `SKILL.m
 - **REQ-027**: MUST print a confirmation message after processing `enable <cli name>` or `disable <cli name>`.
 - **REQ-028**: MUST treat repeated `enable` or `disable` of the same CLI as a successful no-op.
 - **REQ-029**: MUST install skills for every enabled CLI when invoked as `install`.
-- **REQ-030**: MUST print the installed skill count for each CLI processed by `install`.
+- **REQ-030**: MUST print an `Installation Status` summary table with one row per manifest skill and enabled CLI when invoked as `install`.
 - **REQ-031**: MUST print an informational message and exit with code 0 when `install` finds no enabled CLI.
 - **REQ-032**: MUST print an error and exit with code 1 when any enabled CLI installation fails.
 - **REQ-033**: MUST provide command-specific help for `enable`, `disable`, `install`, and `uninstall` when invoked as `<command> --help`.
@@ -285,7 +286,7 @@ Canonical skill support layout; support subdirectories are optional and `SKILL.m
 - **REQ-054**: MUST print the removed skill count for each CLI processed by `uninstall`.
 - **REQ-055**: MUST print an informational message and exit with code 0 when `uninstall` finds no enabled CLI.
 - **REQ-056**: MUST print an error and exit with code 1 when any enabled CLI uninstallation fails.
-- **REQ-057**: MUST list every installed skill name for each CLI processed by `install`.
+- **REQ-057**: MUST mark each `install` summary table row `OK` when the skill installation succeeds and `FAILED` when it fails.
 - **REQ-058**: MUST surface the chained `cli-skills install` report as visible `--upgrade` output when the upgrade command and the chained installation both succeed.
 - **REQ-059**: MUST compare the installed version against the PyPI latest version for the automatic release-check outcome.
 - **REQ-060**: MUST print a `Latest @ PyPI : <version>` line for `--ver` and `--version` reporting the newest PyPI version.

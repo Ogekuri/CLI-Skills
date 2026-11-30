@@ -14,7 +14,8 @@ from urllib.request import Request, urlopen
 
 from . import __version__
 from . import configops, configview, schema
-from .installer import install_enabled, uninstall_enabled
+from .installer import install_status_rows, uninstall_enabled
+from .render import render_table
 from .settings import load_config, save_config
 from .show import build_show
 from .targets import TARGETS, resolve_target
@@ -23,6 +24,11 @@ from .targets import TARGETS, resolve_target
 ## @satisfies REQ-002
 PYPI_ENDPOINT = "https://pypi.org/pypi/cli-skills/json"
 ENDPOINT = "https://api.github.com/repos/Ogekuri/CLI-Skills/releases/latest"
+## @brief Column headers of the `install` installation summary table.
+## @details Rendered under the `Installation Status` title with one row per
+##          manifest skill and enabled CLI.
+## @satisfies DES-200
+INSTALL_STATUS_HEADERS = ("Type", "Name", "CLI", "Enabled", "Installed")
 ## @brief Standard upgrade argv upgrading to the newest PyPI release without force.
 ## @details Executed for `--upgrade`; the explicit `@latest` specifier prevents
 ##          uv from treating any installed release as satisfying the package
@@ -463,22 +469,23 @@ def _disable(name: str, home: Path | None = None) -> int:
 def _install(home: Path | None = None) -> int:
     """
     @brief Install bundled resources for all enabled CLIs.
-    @details Delegates installation to `install_enabled`, prints per-CLI
-             installed skill counts plus the installed skill names, prints an
+    @details Delegates installation and outcome-row building to
+             `install_status_rows`, prints the `Installation Status` table
+             with one row per manifest skill and enabled CLI, prints an
              informational message when no CLI is enabled, and reports
-             collected failures.
+             collected failures on the error stream.
     @param home {Path | None} Optional home-directory override.
     @return {int} Exit code: 0 when no failure occurs; 1 when any failure
             occurs.
-    @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057
+    @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 DES-200
     """
-    summaries, errors = install_enabled(home)
-    if not summaries and not errors:
+    if not load_config(home)["enabled"]:
         print("No CLI enabled. Use 'cli-skills enable <cli name>' first.")
         return 0
-    for summary in summaries:
-        print(f"Installed {summary.skills} skills for {summary.cli}.")
-        print(f"  Skills: {', '.join(summary.skill_names) or 'none'}")
+    rows, errors = install_status_rows(home)
+    if rows:
+        print("Installation Status")
+        print("\n".join(render_table(INSTALL_STATUS_HEADERS, rows)))
     for error in errors:
         print(f"Error: {error}", file=sys.stderr)
     return 1 if errors else 0

@@ -185,7 +185,7 @@ Only enabled CLIs are updated. Destinations are user-level configuration directo
 - Files and directories inside a managed skill directory that are absent from the package are deleted.
 - Skill directories not managed by the package are left unchanged.
 - A missing packaged source path aborts that CLI and reports an error; remaining enabled CLIs are still processed.
-- Output reports `Installed <n> skills for <cli>.` followed by an indented `Skills: <names>` line for each processed CLI.
+- Output reports an `Installation Status` table with one `Type | Name | CLI | Enabled | Installed` row per manifest skill and enabled CLI, marking each row `OK` or `FAILED`.
 - With no enabled CLI, `install` prints an informational message and exits with `0`.
 - If any CLI installation fails, `install` prints the error and exits with `1`.
 - `uninstall` deletes `<skills directory>/<skill name>` for every manifest skill and every enabled CLI, reports `Removed <n> skills for <cli>.` per CLI, and preserves destination entries outside managed skill directories.
