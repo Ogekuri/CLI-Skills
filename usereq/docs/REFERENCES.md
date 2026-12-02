@@ -24,7 +24,7 @@
 
 ## Imports
 ```
-from .core import main  # noqa: F401
+from .core import main
 ```
 
 
@@ -35,8 +35,8 @@ from .core import main  # noqa: F401
 
 ## Imports
 ```
-from .core import main
 import sys
+from .core import main
 ```
 
 
@@ -484,7 +484,7 @@ from .render import Node, render_table, render_tree
 
 ---
 
-# core.py | Python | 719L | 35 symbols | 17 imports | 58 comments
+# core.py | Python | 718L | 35 symbols | 16 imports | 58 comments
 > Path: `src/cli_skills/core.py`
 
 ## Imports
@@ -495,12 +495,11 @@ import re
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
-from . import __version__
-from . import configops, configview, schema
+from . import __version__, configops, configview, schema
 from .installer import install_status_rows, uninstall_enabled
 from .render import render_table
 from .settings import load_config, save_config
@@ -510,16 +509,16 @@ from .targets import TARGETS, resolve_target
 
 ## Definitions
 
-- var `PYPI_ENDPOINT = "https://pypi.org/pypi/cli-skills/json"` (L25)
+- var `PYPI_ENDPOINT = "https://pypi.org/pypi/cli-skills/json"` (L24)
 - @brief PyPI JSON API endpoint for the newest published version.
 - @satisfies REQ-002
-- var `ENDPOINT = "https://api.github.com/repos/Ogekuri/CLI-Skills/releases/latest"` (L26)
-- var `INSTALL_STATUS_HEADERS = ("Type", "Name", "CLI", "Enabled", "Installed")` (L31)
+- var `ENDPOINT = "https://api.github.com/repos/Ogekuri/CLI-Skills/releases/latest"` (L25)
+- var `INSTALL_STATUS_HEADERS = ("Type", "Name", "CLI", "Enabled", "Installed")` (L30)
 - @brief Column headers of the `install` installation summary table.
 - @details Rendered under the `Installation Status` title with one row per
 manifest skill and enabled CLI.
 - @satisfies DES-200
-- var `UPGRADE = ["uv", "tool", "install", "cli-skills@latest", "--upgrade"]` (L40)
+- var `UPGRADE = ["uv", "tool", "install", "cli-skills@latest", "--upgrade"]` (L39)
 - @brief Standard upgrade argv upgrading to the newest PyPI release without force.
 - @details Executed for `--upgrade`; the explicit `@latest` specifier prevents
 uv from treating any installed release as satisfying the package
@@ -528,17 +527,17 @@ replace the installed distribution. An unpinned `cli-skills`
 argument reports the installed release as already installed and
 leaves it unchanged.
 - @satisfies REQ-010
-- var `UPGRADE_FORCE = ["uv", "tool", "install", "cli-skills", "--force", "--reinstall", "--refresh"]` (L45)
+- var `UPGRADE_FORCE = ["uv", "tool", "install", "cli-skills", "--force", "--reinstall", "--refresh"]` (L44)
 - @brief Forced-upgrade argv forcing download and complete reinstallation from PyPI.
 - @details Executed for `--upgrade --force`; appends the uv tool install
 reinstallation options `--force --reinstall --refresh`.
 - @satisfies DES-103 REQ-067
-- var `GITHUB_GIT_URL = "git+https://github.com/Ogekuri/CLI-Skills.git"` (L50)
+- var `GITHUB_GIT_URL = "git+https://github.com/Ogekuri/CLI-Skills.git"` (L49)
 - @brief Git source of the GitHub release upgrade.
 - @details Append `@<tag>` to pin the download to one release tag; the
 unpinned form resolves the repository default branch only.
 - @satisfies DES-082 REQ-063
-### fn `def _develop_argv(force: bool, revision: str | None = None) -> list[str]` `priv` (L53-70)
+### fn `def _develop_argv(force: bool, revision: str | None = None) -> list[str]` `priv` (L52-69)
 - @brief Build the GitHub upgrade argv, optionally pinned to one release tag.
 - @details `revision` is the raw release tag such as `v0.10.3`; `None` selects the unpinned git source. `force` appends the uv reinstallation options before `--from`.
 - @param force {bool} When `True`, append `--force --reinstall --refresh`.
@@ -547,30 +546,30 @@ unpinned form resolves the repository default branch only.
 - @satisfies DES-082 DES-103 REQ-063 REQ-067 REQ-068
 - @post The returned source is `GITHUB_GIT_URL` or `GITHUB_GIT_URL@<revision>`.
 
-- var `UPGRADE_DEVELOP = _develop_argv(False)` (L75)
+- var `UPGRADE_DEVELOP = _develop_argv(False)` (L74)
 - @brief Upgrade command argv installing the latest tagged GitHub release via git.
 - @details Fallback form used when the latest release tag cannot be resolved;
 resolves the repository default branch instead.
 - @satisfies REQ-063
-- var `UPGRADE_DEVELOP_FORCE = _develop_argv(True)` (L80)
+- var `UPGRADE_DEVELOP_FORCE = _develop_argv(True)` (L79)
 - @brief Forced-upgrade argv forcing download and complete reinstallation from GitHub.
 - @details Fallback form used when the latest release tag cannot be resolved;
 appends the reinstallation options before `--from`.
 - @satisfies DES-103 REQ-068
-- var `UNINSTALL = ["uv", "tool", "uninstall", "cli-skills"]` (L81)
-- var `SKILLS_INSTALL = ["cli-skills", "install"]` (L82)
-- var `CONFIG_COMMANDS = ("--print", "--info", "--print-raw", "--get", "--set", "--unset")` (L132)
+- var `UNINSTALL = ["uv", "tool", "uninstall", "cli-skills"]` (L80)
+- var `SKILLS_INSTALL = ["cli-skills", "install"]` (L81)
+- var `CONFIG_COMMANDS = ("--print", "--info", "--print-raw", "--get", "--set", "--unset")` (L131)
 - @brief Configuration commands dispatched through the shared schema.
 - @details Order defines the dispatch set only; the help template owns the
 documented order.
 - @satisfies DES-105 DES-106 DES-130
-### fn `def cache_path() -> Path` (L135-138)
+### fn `def cache_path() -> Path` (L134-137)
 
-### fn `def _human(timestamp: float | None) -> str | None` `priv` (L139-142)
+### fn `def _human(timestamp: float | None) -> str | None` `priv` (L138-141)
 
-### fn `def _version(value: str) -> tuple[int, int, int]` `priv` (L143-149)
+### fn `def _version(value: str) -> tuple[int, int, int]` `priv` (L142-148)
 
-### fn `def _http_json(url: str, accept: str) -> dict` `priv` (L150-167)
+### fn `def _http_json(url: str, accept: str) -> dict` `priv` (L149-166)
 - @brief Perform one HTTP GET and parse the JSON response body.
 - @details Sends a `cli-skills` User-Agent with the caller-supplied Accept header and enforces the hardcoded 2-second timeout. Network and protocol errors propagate to the caller.
 - @param url {str} Absolute HTTP/HTTPS endpoint URL.
@@ -580,7 +579,7 @@ documented order.
 - @throws {ValueError} When the response body is not valid JSON.
 - @satisfies CTN-006 REQ-002 REQ-061
 
-### fn `def fetch_pypi_latest() -> str` (L168-185)
+### fn `def fetch_pypi_latest() -> str` (L167-184)
 - @brief Fetch the newest published version from the PyPI JSON API.
 - @details Requests `PYPI_ENDPOINT`, reads `info.version`, and returns it trimmed. Any transport, HTTP, or payload-shape failure raises.
 - @return {str} Newest PyPI version string.
@@ -589,7 +588,7 @@ documented order.
 - @throws {KeyError} When the payload omits `info.version`.
 - @satisfies REQ-002 REQ-003 REQ-059
 
-### fn `def _github_tag() -> str` `priv` (L186-203)
+### fn `def _github_tag() -> str` `priv` (L185-202)
 - @brief Fetch the raw `tag_name` of the newest GitHub release.
 - @details Returns the tag exactly as published, so callers that need a git revision keep the `v` prefix required by the repository tag convention.
 - @return {str} Raw release tag such as `v0.10.3`.
@@ -598,7 +597,7 @@ documented order.
 - @throws {KeyError} When the payload omits `tag_name`.
 - @satisfies REQ-061 REQ-062
 
-### fn `def fetch_github_latest() -> str` (L204-224)
+### fn `def fetch_github_latest() -> str` (L203-223)
 - @brief Fetch the newest GitHub release version in `x.y.z` form.
 - @details Requests `ENDPOINT`, reads `tag_name`, and strips an optional `v` prefix. The returned release is the newest tagged GitHub release regardless of its source branch; `--upgrade --dev` pins its git source to the same tag through `_latest_release_ref`.
 - @return {str} Newest GitHub release version as `x.y.z`.
@@ -607,21 +606,21 @@ documented order.
 - @throws {KeyError} When the payload omits `tag_name`.
 - @satisfies REQ-061 REQ-062 REQ-063
 
-### fn `def _failure_reason(exc: Exception) -> str` `priv` (L225-248)
+### fn `def _failure_reason(exc: Exception) -> str` `priv` (L224-247)
 - @brief Normalize one release-fetch failure to a concise reason string.
 - @details For `HTTPError`, decodes the error body as JSON and surfaces the API `message` field prefixed with `HTTP <code>`; this exposes GitHub rate-limit causes such as `API rate limit exceeded` that arrive with HTTP 404. Body decode failures fall back to `HTTP <code>`; non-HTTP errors return `str(exc)`. Complexity O(B) where B is the error-body byte length.
 - @param exc {Exception} Failure raised by `_http_json` or its callers.
 - @return {str} Human-readable reason identifying the actual error cause.
 - @satisfies REQ-066
 
-### fn `def _latest_release_ref() -> str | None` `priv` (L249-269)
+### fn `def _latest_release_ref() -> str | None` `priv` (L248-268)
 - @brief Resolve the git revision of the latest GitHub release.
 - @details Returns the raw release tag for the `--upgrade --dev` git source. Fetch failures print a stderr warning and yield `None`, so the upgrade falls back to the unpinned source instead of installing an unresolved revision.
 - @return {str | None} Raw release tag such as `v0.10.3`; `None` on failure.
 - @note Never raises; failures are reported on stderr.
 - @satisfies DES-082 REQ-062 REQ-066
 
-### fn `def _report_line(label: str, value: str) -> str` `priv` (L270-284)
+### fn `def _report_line(label: str, value: str) -> str` `priv` (L269-283)
 - @brief Format one aligned `--ver`/`--version` report line.
 - @details Left-justifies `label` to `_REPORT_LABEL_WIDTH` characters and appends `: ` plus the value, so the `:` delimiters and version values align vertically across the three report lines.
 - @param label {str} Report label: `Current Installed`, `Latest @ PyPI`, or `Latest @ GitHub`.
@@ -629,7 +628,7 @@ documented order.
 - @return {str} Aligned report line without trailing newline.
 - @satisfies REQ-006 REQ-060 REQ-061 REQ-070
 
-### fn `def check_version(force: bool = False) -> None` (L285-346)
+### fn `def check_version(force: bool = False) -> None` (L284-345)
 - @brief Run the cached automatic release check against PyPI.
 - @details Skips while the cached idle-time is valid unless `force` is set; otherwise fetches the newest PyPI version via `fetch_pypi_latest`, compares it with `__version__`, prints a bright-green available-versus-installed message when a newer version exists, prints no message for a negative outcome, and a bright-red message for a failed check, records last-success timestamps on success only, and writes the cache with a 3600-second (positive) or 86400-second (negative or failed) expiration.
 - @param force {bool} Bypass the cached idle-time and perform the request.
@@ -637,9 +636,9 @@ documented order.
 - @note Cache read/write and network failures are reported to stderr and do not raise.
 - @satisfies REQ-001 REQ-002 REQ-003 REQ-004 REQ-005 REQ-016 REQ-017 REQ-018 REQ-019 REQ-020 REQ-021 REQ-022 REQ-023 REQ-059 REQ-077 CTN-006 CTN-007 CTN-008 DES-009 DES-010 DES-011 DES-012 DES-013
 
-### fn `def _manage(command: list[str]) -> int` `priv` (L347-357)
+### fn `def _manage(command: list[str]) -> int` `priv` (L346-356)
 
-### fn `def _post_upgrade_install(home: Path | None = None) -> int` `priv` (L358-382)
+### fn `def _post_upgrade_install(home: Path | None = None) -> int` `priv` (L357-381)
 - @brief Install bundled resources through `cli-skills install` after a successful upgrade.
 - @details Loads the user configuration and, when at least one CLI is enabled, spawns `cli-skills install` as a child process so the freshly upgraded package synchronizes its bundled skills into every enabled CLI. Skips the child process when the enabled configuration is empty. The child reads the upgraded package resources, not the running process ones. The child inherits stdout, so its per-CLI count and installed-name report surfaces as visible `--upgrade` output.
 - @param home {Path | None} Optional home-directory override used only for the configuration read; the child process inherits the real environment.
@@ -647,21 +646,21 @@ documented order.
 - @throws {OSError} When reading the configuration file fails.
 - @satisfies REQ-043 REQ-044 REQ-046 REQ-058
 
-### fn `def _run_upgrade(command: list[str]) -> int` `priv` (L383-403)
+### fn `def _run_upgrade(command: list[str]) -> int` `priv` (L382-402)
 - @brief Execute one upgrade command and chain the post-upgrade install.
 - @details Delegates to `_manage` and, on a zero exit code under Linux, chains `_post_upgrade_install` so the freshly upgraded package installs bundled resources into every enabled CLI. Used by the PyPI `--upgrade` form (with or without `--force`) and the GitHub `--upgrade --dev` form (with or without `--force`).
 - @param command {list[str]} Upgrade command argv executed on Linux and printed as the manual command on other operating systems.
 - @return {int} Upgrade exit code, or the chained `cli-skills install` exit code when the chained install executes.
 - @satisfies REQ-010 REQ-011 REQ-012 REQ-043 REQ-044 REQ-045 REQ-046 REQ-063 REQ-067 REQ-068 REQ-069
 
-### fn `def _unsupported(name: str) -> str` `priv` (L404-415)
+### fn `def _unsupported(name: str) -> str` `priv` (L403-414)
 - @brief Build an unsupported-CLI diagnostic message.
 - @details Lists the canonical CLI names accepted by the adapter registry in alphabetical order.
 - @param name {str} Unsupported CLI name from the command line.
 - @return {str} Human-readable diagnostic message.
 - @satisfies REQ-026 DES-092
 
-### fn `def _enable(name: str, home: Path | None = None) -> int` `priv` (L416-441)
+### fn `def _enable(name: str, home: Path | None = None) -> int` `priv` (L415-440)
 - @brief Enable resource installation for one supported CLI.
 - @details Resolves the CLI adapter, loads the user configuration, appends the canonical CLI name when absent, and persists the configuration. Re-enabling an enabled CLI leaves configuration unchanged.
 - @param name {str} CLI name from the command line.
@@ -670,7 +669,7 @@ documented order.
 - @throws {OSError} When saving the configuration file fails.
 - @satisfies REQ-024 REQ-026 REQ-027 REQ-028
 
-### fn `def _disable(name: str, home: Path | None = None) -> int` `priv` (L442-468)
+### fn `def _disable(name: str, home: Path | None = None) -> int` `priv` (L441-467)
 - @brief Disable resource installation for one supported CLI.
 - @details Resolves the CLI adapter, loads the user configuration, removes the canonical CLI name when present, and persists the configuration. Disabling an already disabled CLI is a successful no-op.
 - @param name {str} CLI name from the command line.
@@ -679,21 +678,21 @@ documented order.
 - @throws {OSError} When saving the configuration file fails.
 - @satisfies REQ-025 REQ-026 REQ-027 REQ-028
 
-### fn `def _install(home: Path | None = None) -> int` `priv` (L469-493)
+### fn `def _install(home: Path | None = None) -> int` `priv` (L468-492)
 - @brief Install bundled resources for all enabled CLIs.
 - @details Delegates installation and outcome-row building to `install_status_rows`, prints the `Installation Status` table with one row per manifest skill and enabled CLI, prints an informational message when no CLI is enabled, and reports collected failures on the error stream.
 - @param home {Path | None} Optional home-directory override.
 - @return {int} Exit code: 0 when no failure occurs; 1 when any failure occurs.
 - @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 DES-200
 
-### fn `def _uninstall(home: Path | None = None) -> int` `priv` (L494-515)
+### fn `def _uninstall(home: Path | None = None) -> int` `priv` (L493-514)
 - @brief Remove installed bundled resources for all enabled CLIs.
 - @details Delegates uninstallation to `uninstall_enabled`, prints per-CLI removed skill counts, prints an informational message when no CLI is enabled, and reports collected failures.
 - @param home {Path | None} Optional home-directory override.
 - @return {int} Exit code: 0 when no failure occurs; 1 when any failure occurs.
 - @satisfies REQ-047 REQ-054 REQ-055 REQ-056
 
-### fn `def _show(home: Path | None = None) -> int` `priv` (L516-528)
+### fn `def _show(home: Path | None = None) -> int` `priv` (L515-527)
 - @brief Print packaged resources, CLI configuration, and installation status.
 - @details Delegates report rendering to `build_show` and prints the result.
 - @param home {Path | None} Optional home-directory override.
@@ -701,7 +700,7 @@ documented order.
 - @throws {OSError} When bundled resources or the configuration cannot be read.
 - @satisfies REQ-037 REQ-038 REQ-039 REQ-042
 
-### fn `def _upgrade_command(options: list[str], revision: str | None = None) -> list[str] | None` `priv` (L529-556)
+### fn `def _upgrade_command(options: list[str], revision: str | None = None) -> list[str] | None` `priv` (L528-555)
 - @brief Resolve the upgrade argv for the options following `--upgrade`.
 - @details Accepts any order of the auxiliary options `--dev`, `--develop`, and `--force`; returns `None` for unknown options, duplicate options, and the redundant `--dev` plus `--develop` combination. `--force` selects the `--force --reinstall --refresh` reinstallation argv; `--dev` or `--develop` selects the GitHub `--from` argv, pinned to `revision` when supplied. Complexity O(n) where n is the option count.
 - @param options {list[str]} Option tokens following `--upgrade`; empty for the plain `--upgrade` form.
@@ -709,7 +708,7 @@ documented order.
 - @return {list[str]} Matching upgrade argv; `None` when the options are invalid.
 - @satisfies DES-082 DES-103 REQ-010 REQ-063 REQ-067 REQ-068
 
-### fn `def _configure(args: list[str], home: Path | None = None) -> int` `priv` (L557-619)
+### fn `def _configure(args: list[str], home: Path | None = None) -> int` `priv` (L556-618)
 - @brief Execute one configuration display or mutation command.
 - @details Dispatches `--print`, `--info`, `--print-raw`, `--get`, `--set`, and `--unset` against the canonical schema. Valid output goes to stdout; every diagnostic goes to stderr with exit status 1 and no partial success output. `--print-raw` writes the stored bytes unchanged and never applies tree formatting.
 - @param args {list[str]} Command token followed by its canonical path and value.
@@ -717,7 +716,7 @@ documented order.
 - @return {int} Exit code: 0 on success; 1 on any configuration failure.
 - @satisfies DES-105 DES-106 DES-111 DES-115 DES-116 DES-117 DES-130
 
-### fn `def main(argv: list[str] | None = None) -> int` (L620-720)
+### fn `def main(argv: list[str] | None = None) -> int` (L619-719)
 - @brief Run the automatic release check and dispatch one CLI command.
 - @details Executes `check_version` before argument parsing (forced by `--ver` or `--version`), then routes to help, version, management, enable/disable, install, uninstall, show, or configuration handlers. Configuration commands dispatch through `_configure` against the canonical schema. The `--upgrade` branch, for any accepted `--dev`/`--develop`/`--force` combination, pins the GitHub git source to the latest release tag resolved by `_latest_release_ref` and chains `cli-skills install` after a successful Linux upgrade when the enabled configuration is non-empty and returns the chained exit code. The `--ver` and `--version` branch prints the installed, PyPI, and GitHub versions on the aligned `Current Installed`, `Latest @ PyPI`, and `Latest @ GitHub` lines built by `_report_line`, printing `unavailable (<reason>)` and `unknown (<reason>)` values when the PyPI or GitHub request fails.
 - @param argv {list[str] | None} Command-line arguments; defaults to `sys.argv[1:]`.
@@ -727,41 +726,41 @@ documented order.
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`PYPI_ENDPOINT`|var|pub|25||
-|`ENDPOINT`|var|pub|26||
-|`INSTALL_STATUS_HEADERS`|var|pub|31||
-|`UPGRADE`|var|pub|40||
-|`UPGRADE_FORCE`|var|pub|45||
-|`GITHUB_GIT_URL`|var|pub|50||
-|`_develop_argv`|fn|priv|53-70|def _develop_argv(force: bool, revision: str | None = Non...|
-|`UPGRADE_DEVELOP`|var|pub|75||
-|`UPGRADE_DEVELOP_FORCE`|var|pub|80||
-|`UNINSTALL`|var|pub|81||
-|`SKILLS_INSTALL`|var|pub|82||
-|`CONFIG_COMMANDS`|var|pub|132||
-|`cache_path`|fn|pub|135-138|def cache_path() -> Path|
-|`_human`|fn|priv|139-142|def _human(timestamp: float | None) -> str | None|
-|`_version`|fn|priv|143-149|def _version(value: str) -> tuple[int, int, int]|
-|`_http_json`|fn|priv|150-167|def _http_json(url: str, accept: str) -> dict|
-|`fetch_pypi_latest`|fn|pub|168-185|def fetch_pypi_latest() -> str|
-|`_github_tag`|fn|priv|186-203|def _github_tag() -> str|
-|`fetch_github_latest`|fn|pub|204-224|def fetch_github_latest() -> str|
-|`_failure_reason`|fn|priv|225-248|def _failure_reason(exc: Exception) -> str|
-|`_latest_release_ref`|fn|priv|249-269|def _latest_release_ref() -> str | None|
-|`_report_line`|fn|priv|270-284|def _report_line(label: str, value: str) -> str|
-|`check_version`|fn|pub|285-346|def check_version(force: bool = False) -> None|
-|`_manage`|fn|priv|347-357|def _manage(command: list[str]) -> int|
-|`_post_upgrade_install`|fn|priv|358-382|def _post_upgrade_install(home: Path | None = None) -> int|
-|`_run_upgrade`|fn|priv|383-403|def _run_upgrade(command: list[str]) -> int|
-|`_unsupported`|fn|priv|404-415|def _unsupported(name: str) -> str|
-|`_enable`|fn|priv|416-441|def _enable(name: str, home: Path | None = None) -> int|
-|`_disable`|fn|priv|442-468|def _disable(name: str, home: Path | None = None) -> int|
-|`_install`|fn|priv|469-493|def _install(home: Path | None = None) -> int|
-|`_uninstall`|fn|priv|494-515|def _uninstall(home: Path | None = None) -> int|
-|`_show`|fn|priv|516-528|def _show(home: Path | None = None) -> int|
-|`_upgrade_command`|fn|priv|529-556|def _upgrade_command(options: list[str], revision: str | ...|
-|`_configure`|fn|priv|557-619|def _configure(args: list[str], home: Path | None = None)...|
-|`main`|fn|pub|620-720|def main(argv: list[str] | None = None) -> int|
+|`PYPI_ENDPOINT`|var|pub|24||
+|`ENDPOINT`|var|pub|25||
+|`INSTALL_STATUS_HEADERS`|var|pub|30||
+|`UPGRADE`|var|pub|39||
+|`UPGRADE_FORCE`|var|pub|44||
+|`GITHUB_GIT_URL`|var|pub|49||
+|`_develop_argv`|fn|priv|52-69|def _develop_argv(force: bool, revision: str | None = Non...|
+|`UPGRADE_DEVELOP`|var|pub|74||
+|`UPGRADE_DEVELOP_FORCE`|var|pub|79||
+|`UNINSTALL`|var|pub|80||
+|`SKILLS_INSTALL`|var|pub|81||
+|`CONFIG_COMMANDS`|var|pub|131||
+|`cache_path`|fn|pub|134-137|def cache_path() -> Path|
+|`_human`|fn|priv|138-141|def _human(timestamp: float | None) -> str | None|
+|`_version`|fn|priv|142-148|def _version(value: str) -> tuple[int, int, int]|
+|`_http_json`|fn|priv|149-166|def _http_json(url: str, accept: str) -> dict|
+|`fetch_pypi_latest`|fn|pub|167-184|def fetch_pypi_latest() -> str|
+|`_github_tag`|fn|priv|185-202|def _github_tag() -> str|
+|`fetch_github_latest`|fn|pub|203-223|def fetch_github_latest() -> str|
+|`_failure_reason`|fn|priv|224-247|def _failure_reason(exc: Exception) -> str|
+|`_latest_release_ref`|fn|priv|248-268|def _latest_release_ref() -> str | None|
+|`_report_line`|fn|priv|269-283|def _report_line(label: str, value: str) -> str|
+|`check_version`|fn|pub|284-345|def check_version(force: bool = False) -> None|
+|`_manage`|fn|priv|346-356|def _manage(command: list[str]) -> int|
+|`_post_upgrade_install`|fn|priv|357-381|def _post_upgrade_install(home: Path | None = None) -> int|
+|`_run_upgrade`|fn|priv|382-402|def _run_upgrade(command: list[str]) -> int|
+|`_unsupported`|fn|priv|403-414|def _unsupported(name: str) -> str|
+|`_enable`|fn|priv|415-440|def _enable(name: str, home: Path | None = None) -> int|
+|`_disable`|fn|priv|441-467|def _disable(name: str, home: Path | None = None) -> int|
+|`_install`|fn|priv|468-492|def _install(home: Path | None = None) -> int|
+|`_uninstall`|fn|priv|493-514|def _uninstall(home: Path | None = None) -> int|
+|`_show`|fn|priv|515-527|def _show(home: Path | None = None) -> int|
+|`_upgrade_command`|fn|priv|528-555|def _upgrade_command(options: list[str], revision: str | ...|
+|`_configure`|fn|priv|556-618|def _configure(args: list[str], home: Path | None = None)...|
+|`main`|fn|pub|619-719|def main(argv: list[str] | None = None) -> int|
 
 
 ---
@@ -778,9 +777,9 @@ non-canonical skill support layout through the catalog builder.
 ## Imports
 ```
 from __future__ import annotations
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 from .catalog import RESOURCES_ROOT, SkillLayoutError, build_catalog
 from .settings import load_config
 from .targets import CliTarget, resolve_target
@@ -889,8 +888,8 @@ continuation prefix and never carry structural markers.
 ```
 from __future__ import annotations
 import unicodedata
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from typing import Iterable, Sequence
 ```
 
 ## Definitions
@@ -1314,7 +1313,7 @@ from typing import Any
 
 ---
 
-# show.py | Python | 289L | 14 symbols | 6 imports | 13 comments
+# show.py | Python | 290L | 14 symbols | 7 imports | 13 comments
 > Path: `src/cli_skills/show.py`
 - @brief Render packaged resource inventory, CLI configuration, and installation status.
 - @details Builds three deterministic box-drawing-bordered tables: bundled skills from
@@ -1326,8 +1325,9 @@ derived from destination-directory scans.
 ## Imports
 ```
 from __future__ import annotations
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any
 from .catalog import RESOURCES_ROOT, build_catalog
 from .settings import load_config
 from .targets import TARGETS, resolve_home
@@ -1335,15 +1335,15 @@ from .targets import TARGETS, resolve_home
 
 ## Definitions
 
-- var `MAX_CELL_WIDTH = 48` (L21)
+- var `MAX_CELL_WIDTH = 48` (L22)
 - @brief Maximum rendered width of one table cell in characters.
-- var `STATUS_OK = "OK"` (L23)
+- var `STATUS_OK = "OK"` (L24)
 - @brief Status value for a resource whose destination files match the package.
-- var `STATUS_MISSING = "MISSING"` (L25)
+- var `STATUS_MISSING = "MISSING"` (L26)
 - @brief Status value for a resource with missing destination directories or files.
-- var `STATUS_STALE = "STALE"` (L27)
+- var `STATUS_STALE = "STALE"` (L28)
 - @brief Status value for a resource whose destination files differ from the package.
-### fn `def _wrap(text: str, width: int) -> list[str]` `priv` (L30-63)
+### fn `def _wrap(text: str, width: int) -> list[str]` `priv` (L31-64)
 - @brief Wrap one cell value into fixed-width lines on word boundaries.
 - @details Collapses whitespace, splits overlong tokens into `width`-sized chunks, and greedily packs words without exceeding `width`.
 - @param text {str} Cell value to wrap.
@@ -1351,9 +1351,9 @@ from .targets import TARGETS, resolve_home
 - @return {list[str]} Rendered lines; `[""]` for an empty value.
 - @satisfies DES-066
 
-### fn `def render_table(` (L64-67)
+### fn `def render_table(` (L65-68)
 
-### fn `def border(left: str, middle: str, right: str, fill: str = "─") -> str` (L90-92)
+### fn `def border(left: str, middle: str, right: str, fill: str = "─") -> str` (L91-93)
 - @brief Render a box-drawing-bordered grid table with aligned and wrapped cells.
 - @details Column widths are the longest cell capped by `max_width`; the
 header opens with the rounded `╭─┬╮` border, the header separator
@@ -1366,18 +1366,18 @@ cells are padded to the row height.
 - @return {str} Rendered table text without trailing newline.
 - @satisfies DES-066 DES-195 DES-196
 
-### fn `def render(cells: Sequence[str]) -> list[str]` (L97-115)
+### fn `def render(cells: Sequence[str]) -> list[str]` (L98-116)
 
-### fn `def _resource_rows(` `priv` (L123-124)
+### fn `def _resource_rows(` `priv` (L124-125)
 
-### fn `def _cli_rows(` `priv` (L146-148)
+### fn `def _cli_rows(` `priv` (L147-149)
 - @brief Build inventory rows from manifest catalog entries.
 - @details Emits skills preserving manifest entry order.
 - @param catalog {dict[str, list[dict[str, str]]]} Manifest catalog.
 - @return {list[tuple[str, str, str, str]]} `(type, name, file, description)` rows.
 - @satisfies REQ-037
 
-### fn `def _files_match(source: Path, destination: Path) -> str` `priv` (L173-191)
+### fn `def _files_match(source: Path, destination: Path) -> str` `priv` (L174-192)
 - @brief Build CLI configuration rows from the adapter registry.
 - @brief Compare one packaged file with its installed destination file.
 - @details Reports alphabetical registry order, enabled state, and the
@@ -1391,7 +1391,7 @@ home-relative skills destination.
 - @satisfies REQ-038 DES-092
 - @satisfies REQ-040
 
-### fn `def _skill_status(source: Path, destination: Path) -> str` `priv` (L192-215)
+### fn `def _skill_status(source: Path, destination: Path) -> str` `priv` (L193-216)
 - @brief Compare a packaged skill directory with its installed copy.
 - @details Every packaged regular file must exist in the destination with identical bytes.
 - @param source {Path} Packaged skill directory.
@@ -1399,9 +1399,9 @@ home-relative skills destination.
 - @return {str} `OK` when all files match; `MISSING` when the package or a destination file is absent; `STALE` on content mismatch.
 - @satisfies REQ-040
 
-### fn `def _install_rows(` `priv` (L216-219)
+### fn `def _install_rows(` `priv` (L217-220)
 
-### fn `def build_show(home: Path | None = None) -> str` (L256-290)
+### fn `def build_show(home: Path | None = None) -> str` (L257-291)
 - @brief Build per-skill per-enabled-CLI installation status rows.
 - @brief Build the complete `show` report text.
 - @details Scans adapter destination directories for each manifest skill
@@ -1422,20 +1422,20 @@ installed)` rows.
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`MAX_CELL_WIDTH`|var|pub|21||
-|`STATUS_OK`|var|pub|23||
-|`STATUS_MISSING`|var|pub|25||
-|`STATUS_STALE`|var|pub|27||
-|`_wrap`|fn|priv|30-63|def _wrap(text: str, width: int) -> list[str]|
-|`render_table`|fn|pub|64-67|def render_table(|
-|`border`|fn|pub|90-92|def border(left: str, middle: str, right: str, fill: str ...|
-|`render`|fn|pub|97-115|def render(cells: Sequence[str]) -> list[str]|
-|`_resource_rows`|fn|priv|123-124|def _resource_rows(|
-|`_cli_rows`|fn|priv|146-148|def _cli_rows(|
-|`_files_match`|fn|priv|173-191|def _files_match(source: Path, destination: Path) -> str|
-|`_skill_status`|fn|priv|192-215|def _skill_status(source: Path, destination: Path) -> str|
-|`_install_rows`|fn|priv|216-219|def _install_rows(|
-|`build_show`|fn|pub|256-290|def build_show(home: Path | None = None) -> str|
+|`MAX_CELL_WIDTH`|var|pub|22||
+|`STATUS_OK`|var|pub|24||
+|`STATUS_MISSING`|var|pub|26||
+|`STATUS_STALE`|var|pub|28||
+|`_wrap`|fn|priv|31-64|def _wrap(text: str, width: int) -> list[str]|
+|`render_table`|fn|pub|65-68|def render_table(|
+|`border`|fn|pub|91-93|def border(left: str, middle: str, right: str, fill: str ...|
+|`render`|fn|pub|98-116|def render(cells: Sequence[str]) -> list[str]|
+|`_resource_rows`|fn|priv|124-125|def _resource_rows(|
+|`_cli_rows`|fn|priv|147-149|def _cli_rows(|
+|`_files_match`|fn|priv|174-192|def _files_match(source: Path, destination: Path) -> str|
+|`_skill_status`|fn|priv|193-216|def _skill_status(source: Path, destination: Path) -> str|
+|`_install_rows`|fn|priv|217-220|def _install_rows(|
+|`build_show`|fn|pub|257-291|def build_show(home: Path | None = None) -> str|
 
 
 ---
@@ -1459,8 +1459,8 @@ unmanaged destination entries.
 from __future__ import annotations
 import shutil
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 ```
 
 ## Definitions

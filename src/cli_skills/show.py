@@ -10,8 +10,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any
 
 from .catalog import RESOURCES_ROOT, build_catalog
 from .settings import load_config

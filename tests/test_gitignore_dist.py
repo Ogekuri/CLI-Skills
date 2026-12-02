@@ -77,7 +77,7 @@ class GitignoreDistRulesTests(unittest.TestCase):
         offending = []
         for line in self.lines[start:]:
             rule = line.strip()
-            if not rule or rule.startswith("#") or rule.startswith("!"):
+            if not rule or rule.startswith(("#", "!")):
                 continue
             normalized = rule.lstrip("/")
             if normalized == "dist" or normalized.startswith("dist/"):

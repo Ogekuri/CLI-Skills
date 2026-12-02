@@ -1,9 +1,9 @@
 import contextlib
-from email.message import Message
 import io
 import json
 import tempfile
 import unittest
+from email.message import Message
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError

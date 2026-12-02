@@ -12,8 +12,8 @@
 from __future__ import annotations
 
 import unicodedata
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from typing import Iterable, Sequence
 
 ## @brief Structural marker of a node with a later real sibling.
 BRANCH = "├── "

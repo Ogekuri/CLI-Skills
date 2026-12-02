@@ -25,7 +25,6 @@ from unittest.mock import patch
 
 from cli_skills import configops, configview, core, render, schema, settings
 
-
 SEGMENTS = (render.CONTINUE, render.INDENT)
 TABLE_START = ("╭", "╞", "╰", "│")
 
@@ -592,9 +591,11 @@ class ConfigOperationsTests(unittest.TestCase):
         """
         configops.set_path("Global:enabled:+", "pi")
         before = self.path.read_bytes()
-        with patch.object(settings.os, "replace", side_effect=OSError("disk failure")):
-            with self.assertRaises(configops.ConfigError):
-                configops.set_path("Global:enabled:+", "claude")
+        with (
+            patch.object(settings.os, "replace", side_effect=OSError("disk failure")),
+            self.assertRaises(configops.ConfigError),
+        ):
+            configops.set_path("Global:enabled:+", "claude")
         self.assertEqual(self.path.read_bytes(), before)
         leftovers = [entry.name for entry in self.path.parent.iterdir() if entry.name != "config.json"]
         self.assertEqual(leftovers, [])

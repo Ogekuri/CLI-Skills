@@ -7,13 +7,12 @@ import re
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from . import __version__
-from . import configops, configview, schema
+from . import __version__, configops, configview, schema
 from .installer import install_status_rows, uninstall_enabled
 from .render import render_table
 from .settings import load_config, save_config
@@ -137,7 +136,7 @@ def cache_path() -> Path:
 
 
 def _human(timestamp: float | None) -> str | None:
-    return datetime.fromtimestamp(timestamp, timezone.utc).isoformat() if timestamp is not None else None
+    return datetime.fromtimestamp(timestamp, UTC).isoformat() if timestamp is not None else None
 
 
 def _version(value: str) -> tuple[int, int, int]:

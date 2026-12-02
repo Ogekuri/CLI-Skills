@@ -17,8 +17,8 @@ from __future__ import annotations
 
 import shutil
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 
 def resolve_home(home: Path | None) -> Path:
