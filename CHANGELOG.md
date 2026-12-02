@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.12.1](https://github.com/Ogekuri/CLI-Skills/compare/v0.12.0..v0.12.1) - 2026-12-02
+### 🐛  Bug Fixes
+- resolve 12 ruff lint violations and restore clean static check [useReq] *(core)*
+  Remove unused noqa directive in src/cli_skills/__init__.py (RUF100); Sort import blocks in __main__.py, core.py, tests/test_cli.py, tests/test_config_cli.py (I001); Use datetime.UTC alias in core.py _human (UP017, requires-python >= 3.11); Import Iterable/Sequence from collections.abc in installer, render, show, targets (UP035); Combine nested with statement in tests/test_config_cli.py (SIM117); Merge startswith calls into one tuple call in tests/test_gitignore_dist.py (PIE810); Verification: req-static-check all OK; uv run python -m unittest discover -s tests: 99 tests OK; Regenerate usereq/docs/REFERENCES.md; usereq/docs/WORKFLOW.md runtime model unchanged
+
 ## [0.12.0](https://github.com/Ogekuri/CLI-Skills/compare/v0.11.0..v0.12.0) - 2026-11-30
 ### 🚜  Changes
 - print installation status table instead of evidence lines [useReq] *(install)*
@@ -393,6 +398,7 @@
 - \[0.10.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.10.0
 - \[0.11.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.11.0
 - \[0.12.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.12.0
+- \[0.12.1\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.12.1
 
 [0.1.0]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.1.0..v0.2.0
@@ -406,3 +412,4 @@
 [0.10.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.9.0..v0.10.0
 [0.11.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.10.0..v0.11.0
 [0.12.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.11.0..v0.12.0
+[0.12.1]: https://github.com/Ogekuri/CLI-Skills/compare/v0.12.0..v0.12.1
