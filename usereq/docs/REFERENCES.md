@@ -262,7 +262,7 @@ from . import schema, settings
 - @throws {ConfigError} For missing keys, non-container values, operations, and out-of-range indices.
 - @satisfies DES-109 DES-110 DES-134
 
-### fn `def _check_index(path: schema.Path, step: schema.Step, length: int, insert: bool) -> None` `priv` (L286-309)
+### fn `def _check_index(path: schema.Path, step: schema.Step, length: int, insert: bool) -> None` `priv` (L286-308)
 - @brief Validate one array index against the current array length.
 - @details Read, replace, and delete require `0 <= Idx < length`; insertion requires `0 <= Idx <= length`. Diagnostics name the path, the rejected index, the valid range, and the append option.
 - @param path {schema.Path} Owning path used in diagnostics.
@@ -288,7 +288,7 @@ from . import schema, settings
 |`unset_path`|fn|pub|217-240|def unset_path(path_text: str, home: Path | None = None) ...|
 |`_parse`|fn|priv|241-256|def _parse(path_text: str) -> schema.Path|
 |`_navigate`|fn|priv|257-285|def _navigate(config: dict[str, Any], path: schema.Path, ...|
-|`_check_index`|fn|priv|286-309|def _check_index(path: schema.Path, step: schema.Step, le...|
+|`_check_index`|fn|priv|286-308|def _check_index(path: schema.Path, step: schema.Step, le...|
 
 
 ---
@@ -451,7 +451,7 @@ from .render import Node, render_table, render_tree
 - @return {str} JSON text without ASCII escaping.
 - @satisfies DES-122 DES-132
 
-### fn `def _require_item(node: schema.Node) -> schema.Node` `priv` (L335-346)
+### fn `def _require_item(node: schema.Node) -> schema.Node` `priv` (L335-345)
 - @brief Return the declared item schema of an array node.
 - @param node {schema.Node} Array schema node.
 - @return {schema.Node} Declared item schema.
@@ -479,7 +479,7 @@ from .render import Node, render_table, render_tree
 |`_type_text`|fn|priv|295-306|def _type_text(node: schema.Node) -> str|
 |`_argument`|fn|priv|307-322|def _argument(node: schema.Node, value: Any) -> str|
 |`_json`|fn|priv|323-334|def _json(value: Any) -> str|
-|`_require_item`|fn|priv|335-346|def _require_item(node: schema.Node) -> schema.Node|
+|`_require_item`|fn|priv|335-345|def _require_item(node: schema.Node) -> schema.Node|
 
 
 ---
@@ -716,7 +716,7 @@ documented order.
 - @return {int} Exit code: 0 on success; 1 on any configuration failure.
 - @satisfies DES-105 DES-106 DES-111 DES-115 DES-116 DES-117 DES-130
 
-### fn `def main(argv: list[str] | None = None) -> int` (L619-719)
+### fn `def main(argv: list[str] | None = None) -> int` (L619-718)
 - @brief Run the automatic release check and dispatch one CLI command.
 - @details Executes `check_version` before argument parsing (forced by `--ver` or `--version`), then routes to help, version, management, enable/disable, install, uninstall, show, or configuration handlers. Configuration commands dispatch through `_configure` against the canonical schema. The `--upgrade` branch, for any accepted `--dev`/`--develop`/`--force` combination, pins the GitHub git source to the latest release tag resolved by `_latest_release_ref` and chains `cli-skills install` after a successful Linux upgrade when the enabled configuration is non-empty and returns the chained exit code. The `--ver` and `--version` branch prints the installed, PyPI, and GitHub versions on the aligned `Current Installed`, `Latest @ PyPI`, and `Latest @ GitHub` lines built by `_report_line`, printing `unavailable (<reason>)` and `unknown (<reason>)` values when the PyPI or GitHub request fails.
 - @param argv {list[str] | None} Command-line arguments; defaults to `sys.argv[1:]`.
@@ -760,7 +760,7 @@ documented order.
 |`_show`|fn|priv|515-527|def _show(home: Path | None = None) -> int|
 |`_upgrade_command`|fn|priv|528-555|def _upgrade_command(options: list[str], revision: str | ...|
 |`_configure`|fn|priv|556-618|def _configure(args: list[str], home: Path | None = None)...|
-|`main`|fn|pub|619-719|def main(argv: list[str] | None = None) -> int|
+|`main`|fn|pub|619-718|def main(argv: list[str] | None = None) -> int|
 
 
 ---
@@ -968,7 +968,7 @@ the header separator.
 - @satisfies DES-120 DES-195 DES-196
 - @satisfies DES-120
 
-### fn `def _check_line(text: str, role: str) -> str` `priv` (L182-197)
+### fn `def _check_line(text: str, role: str) -> str` `priv` (L182-196)
 - @brief Enforce the single-physical-line invariant for one rendered string.
 - @details Rejects embedded newlines, carriage returns, tabs, and other control characters so one logical line stays one output line.
 - @param text {str} Candidate heading, detail, or cell.
@@ -992,7 +992,7 @@ the header separator.
 |`_emit_node`|fn|priv|119-142|def _emit_node(node: Node, ancestors: tuple[bool, ...], i...|
 |`_border`|fn|priv|143-148|def _border(|
 |`_row`|fn|priv|167-181|def _row(cells: Sequence[str], widths: Sequence[int]) -> ...|
-|`_check_line`|fn|priv|182-197|def _check_line(text: str, role: str) -> str|
+|`_check_line`|fn|priv|182-196|def _check_line(text: str, role: str) -> str|
 
 
 ---
@@ -1182,7 +1182,7 @@ canonical CLI names from the adapter registry.
 - @return {Node} Matching section node.
 - @throws {SchemaError} When no section declares the token.
 
-### fn `def _find_child(node: Node, token: str, text: str, display: list[str]) -> Node` `priv` (L461-477)
+### fn `def _find_child(node: Node, token: str, text: str, display: list[str]) -> Node` `priv` (L461-476)
 - @brief Resolve one child token inside a section node.
 - @param node {Node} Section node being traversed.
 - @param token {str} Candidate child token.
@@ -1229,7 +1229,7 @@ canonical CLI names from the adapter registry.
 |`validate_config`|fn|pub|411-424|def validate_config(config: Any) -> dict[str, Any]|
 |`coerce_value`|fn|pub|425-445|def coerce_value(node: Node, text: str, path: str) -> Any|
 |`_find_section`|fn|priv|446-460|def _find_section(token: str, text: str) -> Node|
-|`_find_child`|fn|priv|461-477|def _find_child(node: Node, token: str, text: str, displa...|
+|`_find_child`|fn|priv|461-476|def _find_child(node: Node, token: str, text: str, displa...|
 
 
 ---
@@ -1293,7 +1293,7 @@ from typing import Any
 - @satisfies DES-047 DES-048 DES-113 DES-114
 - @post The configuration file contains the serialized `config` object.
 
-### fn `def _sync_directory(directory: Path) -> None` `priv` (L116-136)
+### fn `def _sync_directory(directory: Path) -> None` `priv` (L116-135)
 - @brief Flush a directory entry to disk when the platform supports it.
 - @details Opens the directory read-only and fsyncs it; unsupported platforms and permission errors are ignored because the file data is already durable and the replacement is already atomic.
 - @param directory {Path} Directory containing the replaced configuration file.
@@ -1308,7 +1308,7 @@ from typing import Any
 |`_unique_strings`|fn|priv|39-58|def _unique_strings(value: Any) -> list[str]|
 |`load_config`|fn|pub|59-79|def load_config(home: Path | None = None) -> dict[str, Any]|
 |`save_config`|fn|pub|80-115|def save_config(config: dict[str, Any], home: Path | None...|
-|`_sync_directory`|fn|priv|116-136|def _sync_directory(directory: Path) -> None|
+|`_sync_directory`|fn|priv|116-135|def _sync_directory(directory: Path) -> None|
 
 
 ---
@@ -1401,7 +1401,7 @@ home-relative skills destination.
 
 ### fn `def _install_rows(` `priv` (L217-220)
 
-### fn `def build_show(home: Path | None = None) -> str` (L257-291)
+### fn `def build_show(home: Path | None = None) -> str` (L257-290)
 - @brief Build per-skill per-enabled-CLI installation status rows.
 - @brief Build the complete `show` report text.
 - @details Scans adapter destination directories for each manifest skill
@@ -1435,7 +1435,7 @@ installed)` rows.
 |`_files_match`|fn|priv|174-192|def _files_match(source: Path, destination: Path) -> str|
 |`_skill_status`|fn|priv|193-216|def _skill_status(source: Path, destination: Path) -> str|
 |`_install_rows`|fn|priv|217-220|def _install_rows(|
-|`build_show`|fn|pub|257-291|def build_show(home: Path | None = None) -> str|
+|`build_show`|fn|pub|257-290|def build_show(home: Path | None = None) -> str|
 
 
 ---
@@ -1600,7 +1600,7 @@ from pathlib import Path
   - @satisfies DES-054
   - @satisfies DES-054
 
-### fn `def resolve_target(name: str) -> CliTarget | None` (L284-294)
+### fn `def resolve_target(name: str) -> CliTarget | None` (L284-293)
 - @brief Registry of supported CLI adapters keyed by canonical CLI name.
 - @brief Resolve a CLI adapter by canonical name.
 - @details Alphabetical key order defines the supported-name listing in
@@ -1634,7 +1634,7 @@ diagnostics and `show` tables.
 |`OpenCodeTarget.skills_dir`|fn|pub|237-246|def skills_dir(self, home: Path | None = None) -> Path|
 |`ClaudeTarget`|class|pub|247-265|class ClaudeTarget(CliTarget)|
 |`ClaudeTarget.skills_dir`|fn|pub|256-265|def skills_dir(self, home: Path | None = None) -> Path|
-|`resolve_target`|fn|pub|284-294|def resolve_target(name: str) -> CliTarget | None|
+|`resolve_target`|fn|pub|284-293|def resolve_target(name: str) -> CliTarget | None|
 
 
 ---

@@ -45,7 +45,7 @@ Assumptions:
 - **PRJ-011**: MUST remove installed bundled skills from enabled CLI destinations through the `uninstall` command.
 - **PRJ-012**: MUST publish the `cli-skills` package to PyPI through OIDC Trusted Publishing from the `release-pypi.yml` workflow.
 - **PRJ-013**: MUST run every release-workflow step for a tagged version on any branch and publish to PyPI only when the tag is on `master`.
-- **PRJ-014**: MUST provide `scripts/pre-release-check.sh` performing toolchain, lockfile, syntax, unit-test, build, and release-artifact validation checks before an official release, then cleaning generated outputs.
+- **PRJ-014**: MUST provide `scripts/pre-release-check.sh` performing toolchain, lockfile, static source, syntax, unit-test, build, and release-artifact validation checks before an official release, then cleaning generated outputs.
 - **PRJ-017**: MUST distribute the `skills` executable alongside the `cli-skills` executable in the same `cli-skills` distribution package.
 - **PRJ-018**: MUST provide `scripts/build.sh` generating the complete release distribution set into `dist/`, runnable independently of `scripts/pre-release-check.sh`.
 - **PRJ-021**: MUST empty the release output directory, preserving the directory itself, at the start of `scripts/build.sh` before generating new distributions.
@@ -213,6 +213,8 @@ Assumptions:
 - **DES-198**: MUST verify through a unit test that `scripts/pre-release-check.sh` performs no `dist/` filesystem operation and builds into a temporary directory outside the repository.
 - **DES-199**: MUST remove files, directories, and symbolic links inside the release output directory without filtering by entry name, type, or version.
 - **DES-200**: MUST render the `install` summary table titled `Installation Status` with columns `Type`, `Name`, `CLI`, `Enabled`, and `Installed`.
+- **DES-201**: MUST run `cli-usereq static-check --prj-base <repository root> >/dev/null` as a dedicated static source-check phase placed after the preflight phase and before the first build phase of `scripts/pre-release-check.sh`.
+- **DES-202**: MUST validate the `cli-usereq` executable in PATH before the static source-check phase and MUST exit with code 1 naming it when missing.
 
 Canonical skill support layout; support subdirectories are optional and `SKILL.md` is the only file at the skill root:
 
