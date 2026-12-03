@@ -39,7 +39,7 @@ OP_PLUS = "+"
 OP_INSERT = "insert"
 
 ## @brief Path step kinds produced by `parse_path`.
-STEP_TOKEN = "token"
+STEP_TOKEN = "token"  # nosec B105
 STEP_INDEX = "index"
 STEP_APPEND = "append"
 STEP_INSERT = "insert"
@@ -121,7 +121,7 @@ CLI_CONSTRAINTS = "one of: " + ", ".join(SUPPORTED_CLIS)
 
 ## @brief Schema node of one `Global:enabled` array item.
 ENABLED_ITEM = Node(
-    token="item",
+    token="item",  # nosec B106
     kind=KIND_SELECTION,
     description="Supported CLI name",
     type_label="Selection",
@@ -135,7 +135,7 @@ ENABLED_ITEM = Node(
 #          canonical CLI names from the adapter registry.
 # @satisfies DES-108 DES-112
 ENABLED = Node(
-    token="enabled",
+    token="enabled",  # nosec B106
     kind=KIND_ARRAY,
     description="Enabled CLI targets for skill installation",
     type_label="Array[Selection]",
@@ -148,7 +148,7 @@ ENABLED = Node(
 ## @brief Schema node of the `Global` section mapped to the configuration file root.
 # @satisfies DES-107 DES-126
 GLOBAL = Node(
-    token="Global",
+    token="Global",  # nosec B106
     kind=KIND_SECTION,
     description="Global user configuration file",
     type_label="Dictionary",

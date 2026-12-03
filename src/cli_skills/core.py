@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
+import subprocess  # nosec B404
 import sys
 import time
 from datetime import UTC, datetime
@@ -160,7 +160,7 @@ def _http_json(url: str, accept: str) -> dict:
     @satisfies CTN-006 REQ-002 REQ-061
     """
     request = Request(url, headers={"Accept": accept, "User-Agent": "cli-skills"})
-    with urlopen(request, timeout=2) as response:
+    with urlopen(request, timeout=2) as response:  # nosec B310
         return json.load(response)
 
 
@@ -348,7 +348,7 @@ def _manage(command: list[str]) -> int:
         print(f"Warning: run this command manually: {' '.join(command)}")
         return 0
     try:
-        return subprocess.run(command, check=False).returncode
+        return subprocess.run(command, check=False).returncode  # nosec B603
     except OSError as exc:
         print(f"Error executing {command[0]}: {exc}", file=sys.stderr)
         return 1

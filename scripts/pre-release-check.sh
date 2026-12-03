@@ -363,7 +363,7 @@ finish() {
 
 #/**
 # * @brief Execute the release-readiness sequence.
-# * @details Order: preflight (refusals, cache removal, snapshot), the cli-usereq static source check, toolchain and lockfile, syntax, unit tests, cache removal, build through scripts/build.sh, artifact content validation, and twine metadata. Cleanup runs in the EXIT trap.
+# * @details Order: preflight (refusals, cache removal, snapshot), the cli-usereq static source check, toolchain and lockfile, syntax, unit tests, cache removal, build through scripts/build.sh, artifact content validation, and twine metadata. The static source check exports RUFF_CACHE_DIR into CHECK_DIRECTORY so analyzer caches never change the repository state. Cleanup runs in the EXIT trap.
 # * @return {None}
 # * @throws {SystemExit} Via `fail`, `on_error`, or the EXIT trap on any failed check.
 # * @satisfies PRJ-014 DES-084 DES-085 DES-086 DES-154 DES-156 DES-157 DES-158 DES-159 DES-161 DES-201 DES-202
@@ -395,6 +395,7 @@ main() {
     CLEANUP_ENABLED=1
 
     begin_phase static-check "Running the cli-usereq static source check"
+    export RUFF_CACHE_DIR="$CHECK_DIRECTORY/ruff-cache"
     cli-usereq static-check --prj-base "$PROJECT_ROOT" >/dev/null
     printf 'cli-usereq static-check OK\n'
 

@@ -492,7 +492,7 @@ from .render import Node, render_table, render_tree
 from __future__ import annotations
 import json
 import re
-import subprocess
+import subprocess  # nosec B404
 import sys
 import time
 from datetime import UTC, datetime
@@ -1036,7 +1036,7 @@ from .targets import TARGETS
 - @brief Canonical array operation tokens reserved for `--set`.
 - var `OP_PLUS = "+"` (L38)
 - var `OP_INSERT = "insert"` (L39)
-- var `STEP_TOKEN = "token"` (L42)
+- var `STEP_TOKEN = "token"  # nosec B105` (L42)
 - @brief Path step kinds produced by `parse_path`.
 - var `STEP_INDEX = "index"` (L43)
 - var `STEP_APPEND = "append"` (L44)

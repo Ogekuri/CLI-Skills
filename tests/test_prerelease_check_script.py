@@ -206,5 +206,29 @@ class PreReleaseCheckDistIndependenceTests(_ScriptTextCase):
         )
 
 
+class PreReleaseCheckStaticCheckIsolationTests(_ScriptTextCase):
+    """Level 0: analyzer cache isolation of the static source check phase."""
+
+    def test_static_check_phase_redirects_ruff_cache_into_check_directory(self):
+        """
+        @brief Check the static source check keeps ruff artifacts out of the repo.
+        @details Arranges the `main` body, then asserts the static source check
+                 phase exports `RUFF_CACHE_DIR` into `CHECK_DIRECTORY` before the
+                 `cli-usereq static-check` invocation, so analyzer caches cannot
+                 change the repository state captured by the cleanup snapshot.
+        @return {None}
+        @expected_output No assertion failure when the analyzer cache directory
+                         lives inside the temporary check directory.
+        @satisfies DES-162 DES-201
+        """
+        body = self._function_body("main")
+        export = 'export RUFF_CACHE_DIR="$CHECK_DIRECTORY/ruff-cache"'
+        self.assertIn(export, body)
+        self.assertLess(
+            body.index(export),
+            body.index("cli-usereq static-check"),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

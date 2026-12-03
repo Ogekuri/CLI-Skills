@@ -59,12 +59,12 @@ def parse_tree(text: str) -> dict[str, object]:
     for line in lines[1:]:
         segments, marker, content = split_line(line)
         if marker is None:
-            assert len(segments) >= 1, f"detail line without owner prefix: {line!r}"
+            assert len(segments) >= 1, f"detail line without owner prefix: {line!r}"  # nosec B101
             depth = len(segments) - 1
             owners = [node for level, node in reversed(stack) if level == depth]
             owner = owners[0] if owners else root
             details = owner["details"]
-            assert isinstance(details, list)
+            assert isinstance(details, list)  # nosec B101
             details.append("".join(segments) + content)
             continue
         depth = len(segments)
@@ -77,7 +77,7 @@ def parse_tree(text: str) -> dict[str, object]:
             "marker": marker,
         }
         children = parent["children"]
-        assert isinstance(children, list)
+        assert isinstance(children, list)  # nosec B101
         children.append(node)
         while stack and stack[-1][0] >= depth:
             stack.pop()
@@ -94,18 +94,18 @@ def walk_tree(node: dict[str, object], prefix: str) -> list[str]:
     """
     labels = [str(node["label"])]
     children = node["children"]
-    assert isinstance(children, list)
+    assert isinstance(children, list)  # nosec B101
     for index, child in enumerate(children):
         last = index == len(children) - 1
-        assert child["segments"] == [prefix[start:start + 4] for start in range(0, len(prefix), 4)], child
-        assert child["marker"] == (render.LAST if last else render.BRANCH), child
+        assert child["segments"] == [prefix[start:start + 4] for start in range(0, len(prefix), 4)], child  # nosec B101
+        assert child["marker"] == (render.LAST if last else render.BRANCH), child  # nosec B101
         detail_prefix = prefix + (render.INDENT if last else render.CONTINUE)
         details = child["details"]
-        assert isinstance(details, list)
+        assert isinstance(details, list)  # nosec B101
         for detail in details:
-            assert detail.startswith(detail_prefix), detail
+            assert detail.startswith(detail_prefix), detail  # nosec B101
             remainder = detail[len(detail_prefix):]
-            assert not remainder.startswith((render.BRANCH, render.LAST)), detail
+            assert not remainder.startswith((render.BRANCH, render.LAST)), detail  # nosec B101
         labels.extend(walk_tree(child, detail_prefix))
     return labels
 
@@ -136,10 +136,10 @@ def tree_details(text: str) -> list[str]:
 
     def collect(node: dict[str, object]) -> None:
         stored = node["details"]
-        assert isinstance(stored, list)
+        assert isinstance(stored, list)  # nosec B101
         details.extend(stored)
         children = node["children"]
-        assert isinstance(children, list)
+        assert isinstance(children, list)  # nosec B101
         for child in children:
             collect(child)
 
@@ -187,19 +187,19 @@ def validate_tables(lines: list[str]) -> int:
         boundaries = columns.get("┬", [])
         total = render.display_width(top)
         widths = {render.display_width(line) for line in table}
-        assert widths == {total}, table
-        assert top[0] == "╭" and top[-1] == "╮", table
-        assert bottom[0] == "╰" and bottom[-1] == "╯", table
-        assert columns.get("╭") == [0] and columns.get("╮") == [total - 1], table
-        assert char_columns(bottom).get("┴") == boundaries, table
+        assert widths == {total}, table  # nosec B101
+        assert top[0] == "╭" and top[-1] == "╮", table  # nosec B101
+        assert bottom[0] == "╰" and bottom[-1] == "╯", table  # nosec B101
+        assert columns.get("╭") == [0] and columns.get("╮") == [total - 1], table  # nosec B101
+        assert char_columns(bottom).get("┴") == boundaries, table  # nosec B101
         for line in table[1:-1]:
             if line[0] == "╞":
                 separator_columns = char_columns(line)
-                assert separator_columns.get("╪") == boundaries, table
-                assert "═" in separator_columns, table
+                assert separator_columns.get("╪") == boundaries, table  # nosec B101
+                assert "═" in separator_columns, table  # nosec B101
             else:
-                assert line[0] == "│", table
-                assert char_columns(line).get("│") == sorted([0, total - 1, *boundaries]), table
+                assert line[0] == "│", table  # nosec B101
+                assert char_columns(line).get("│") == sorted([0, total - 1, *boundaries]), table  # nosec B101
     return len(groups)
 
 
