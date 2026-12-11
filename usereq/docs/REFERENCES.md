@@ -42,7 +42,7 @@ from .core import main
 
 ---
 
-# catalog.py | Python | 167L | 10 symbols | 4 imports | 13 comments
+# catalog.py | Python | 196L | 13 symbols | 4 imports | 18 comments
 > Path: `src/cli_skills/catalog.py`
 - @brief Generate the skills manifest for `src/resources`.
 - @details Deterministic generator for `src/resources/manifest.json`. Recursively
@@ -52,7 +52,7 @@ Validates every skill directory against the canonical support layout
 before accepting its metadata. Single maintenance path guaranteeing
 each manifest description equals its source frontmatter `description`
 string (exact match).
-- @satisfies DES-021 DES-022 DES-023 DES-024 DES-067 DES-068 DES-069 DES-070 DES-071 DES-072 DES-073
+- @satisfies DES-021 DES-022 DES-023 DES-024 DES-067 DES-068 DES-069 DES-070 DES-071 DES-072 DES-073 DES-203 DES-204 DES-217
 
 ## Imports
 ```
@@ -69,43 +69,60 @@ from pathlib import Path
 - @details Setuptools maps `src/resources` to the `cli_skills/resources` distribution path, so the wheel installs no top-level `resources` package.
 - @satisfies DES-020 DES-157
 - var `MANIFEST_PATH = RESOURCES_ROOT / "manifest.json"` (L23)
-- var `SKILL_SUPPORT_DIRECTORIES = ("scripts", "references", "assets", "images")` (L26)
+- var `SKILL_FILE = "SKILL.md"` (L26)
+- @brief Canonical name of the skill definition file at the skill root.
+- @satisfies DES-067
+- var `DEBUG_FILE = "DEBUG.md"` (L29)
+- @brief Canonical name of the debug overlay file at the skill root.
+- @details Packaged next to `SKILL.md`; appended to the installed `SKILL.md` only when installation runs with `--enable-skills-debug`, and never installed as a separate destination file.
+- @satisfies DES-203 REQ-080 REQ-081
+- var `SKILL_SUPPORT_DIRECTORIES = ("scripts", "references", "assets", "images")` (L32)
 - @brief Canonical skill support subdirectory names allowed at the skill root.
 - @details Any other root directory or non-`SKILL.md` root file violates DES-067.
-- var `REFERENCE_SUPPORT_DIRECTORIES = ("images",)` (L29)
+- var `REFERENCE_SUPPORT_DIRECTORIES = ("images",)` (L35)
 - @brief Canonical nested subdirectory names allowed directly under `references`.
 - @details Any other nested directory under `references` violates DES-069 and DES-070.
-### class `class SkillLayoutError(ValueError)` : ValueError (L32-41)
+### class `class SkillLayoutError(ValueError)` : ValueError (L38-47)
 - @brief Signal a bundled skill layout that violates the canonical support layout.
 - @details Raised by `validate_skill_layout` when a skill root contains an entry outside the canonical support subdirectories or when `references` contains a non-canonical subdirectory.
 - @satisfies DES-073
 
-### fn `def validate_skill_layout(skill_dir: Path) -> None` (L42-70)
+### fn `def validate_skill_layout(skill_dir: Path) -> None` (L48-76)
 - @brief Validate a bundled skill directory against the canonical support layout.
-- @details Accepts `SKILL.md` plus the canonical support subdirectories at the skill root; accepts only `images` as a nested directory directly under `references`. Non-canonical root files and directories are rejected. Complexity O(E) where E is the number of root entries plus direct `references` entries.
+- @details Accepts `SKILL.md` and `DEBUG.md` plus the canonical support subdirectories at the skill root; accepts only `images` as a nested directory directly under `references`. Non-canonical root files and directories are rejected. Complexity O(E) where E is the number of root entries plus direct `references` entries.
 - @param skill_dir {Path} Packaged skill directory containing `SKILL.md`.
 - @return {None}
 - @throws {SkillLayoutError} When a root entry or a nested `references` directory violates DES-067 through DES-072.
-- @satisfies DES-067 DES-068 DES-069 DES-070 DES-071 DES-072 DES-073
+- @satisfies DES-067 DES-068 DES-069 DES-070 DES-071 DES-072 DES-073 DES-203
 - @pre `skill_dir` MUST be an existing directory.
 - @post The directory layout is canonical or an exception is raised.
 
-### fn `def _parse_frontmatter(text: str) -> dict[str, str]` `priv` (L71-103)
+### fn `def debug_overlay_bytes(skill_dir: Path) -> bytes` (L77-99)
+- @brief Build the canonical debug-appended `SKILL.md` bytes for one skill.
+- @details Single combine algorithm shared by installation and installation-status comparison: the packaged `SKILL.md` bytes, normalized to end with exactly one newline, followed by one blank line and the packaged `DEBUG.md` bytes verbatim. The overlay is additive and never alters the operative skill text.
+- @param skill_dir {Path} Packaged skill directory holding `SKILL.md` and `DEBUG.md`.
+- @return {bytes} Debug-appended `SKILL.md` content.
+- @throws {OSError} When `SKILL.md` or `DEBUG.md` cannot be read.
+- @satisfies DES-217 REQ-081 REQ-082
+- @pre `skill_dir` MUST contain the `SKILL.md` and `DEBUG.md` root files.
+- @post The returned bytes are deterministic for identical packaged files.
+
+### fn `def _parse_frontmatter(text: str) -> dict[str, str]` `priv` (L100-132)
 - @brief Parse `name` and `description` from a YAML frontmatter block.
 - @details Reads key/value lines up to the closing `---` delimiter, strips surrounding YAML quotes from scalar values, and returns only the `name` and `description` keys when present.
 - @param text {str} Raw file text (UTF-8).
 - @return {Dict[str, str]} Frontmatter `name`/`description` mapping; empty when the block or keys are absent.
 - @pre `text` must be a non-empty string.
 
-### fn `def _discover_skills(root: Path) -> list[Path]` `priv` (L104-116)
+### fn `def _discover_skills(root: Path) -> list[Path]` `priv` (L133-145)
 - @brief Discover `SKILL.md` files under `root/skills`.
 - @details Recursively collects every file named `SKILL.md`, sorted by path.
 - @param root {Path} Resources root directory.
 - @return {List[Path]} Sorted `SKILL.md` file paths.
 
-### fn `def build_catalog(` (L117-118)
+### fn `def build_catalog(` (L146-147)
 
-### fn `def write_catalog(` (L148-150)
+### fn `def write_catalog(` (L177-179)
 - @brief Build the skills catalog dictionary.
 - @details Validates each skill directory layout, then scans the skills
 directory, extracts frontmatter metadata, and emits entries
@@ -123,14 +140,17 @@ canonical support layout.
 |---|---|---|---|---|
 |`RESOURCES_ROOT`|var|pub|22||
 |`MANIFEST_PATH`|var|pub|23||
-|`SKILL_SUPPORT_DIRECTORIES`|var|pub|26||
-|`REFERENCE_SUPPORT_DIRECTORIES`|var|pub|29||
-|`SkillLayoutError`|class|pub|32-41|class SkillLayoutError(ValueError)|
-|`validate_skill_layout`|fn|pub|42-70|def validate_skill_layout(skill_dir: Path) -> None|
-|`_parse_frontmatter`|fn|priv|71-103|def _parse_frontmatter(text: str) -> dict[str, str]|
-|`_discover_skills`|fn|priv|104-116|def _discover_skills(root: Path) -> list[Path]|
-|`build_catalog`|fn|pub|117-118|def build_catalog(|
-|`write_catalog`|fn|pub|148-150|def write_catalog(|
+|`SKILL_FILE`|var|pub|26||
+|`DEBUG_FILE`|var|pub|29||
+|`SKILL_SUPPORT_DIRECTORIES`|var|pub|32||
+|`REFERENCE_SUPPORT_DIRECTORIES`|var|pub|35||
+|`SkillLayoutError`|class|pub|38-47|class SkillLayoutError(ValueError)|
+|`validate_skill_layout`|fn|pub|48-76|def validate_skill_layout(skill_dir: Path) -> None|
+|`debug_overlay_bytes`|fn|pub|77-99|def debug_overlay_bytes(skill_dir: Path) -> bytes|
+|`_parse_frontmatter`|fn|priv|100-132|def _parse_frontmatter(text: str) -> dict[str, str]|
+|`_discover_skills`|fn|priv|133-145|def _discover_skills(root: Path) -> list[Path]|
+|`build_catalog`|fn|pub|146-147|def build_catalog(|
+|`write_catalog`|fn|pub|177-179|def write_catalog(|
 
 
 ---
@@ -484,7 +504,7 @@ from .render import Node, render_table, render_tree
 
 ---
 
-# core.py | Python | 718L | 35 symbols | 16 imports | 58 comments
+# core.py | Python | 728L | 35 symbols | 16 imports | 58 comments
 > Path: `src/cli_skills/core.py`
 
 ## Imports
@@ -678,21 +698,22 @@ documented order.
 - @throws {OSError} When saving the configuration file fails.
 - @satisfies REQ-025 REQ-026 REQ-027 REQ-028
 
-### fn `def _install(home: Path | None = None) -> int` `priv` (L468-492)
+### fn `def _install(home: Path | None = None, debug_overlay: bool = False) -> int` `priv` (L468-495)
 - @brief Install bundled resources for all enabled CLIs.
-- @details Delegates installation and outcome-row building to `install_status_rows`, prints the `Installation Status` table with one row per manifest skill and enabled CLI, prints an informational message when no CLI is enabled, and reports collected failures on the error stream.
+- @details Delegates installation and outcome-row building to `install_status_rows`, prints the `Installation Status` table with one row per manifest skill and enabled CLI, prints an informational message when no CLI is enabled, and reports collected failures on the error stream. The debug-overlay mode appends each packaged `DEBUG.md` to the installed `SKILL.md`.
 - @param home {Path | None} Optional home-directory override.
+- @param debug_overlay {bool} When `True`, install with the packaged `DEBUG.md` appended to the installed `SKILL.md`.
 - @return {int} Exit code: 0 when no failure occurs; 1 when any failure occurs.
-- @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 DES-200
+- @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 REQ-080 REQ-081 DES-200
 
-### fn `def _uninstall(home: Path | None = None) -> int` `priv` (L493-514)
+### fn `def _uninstall(home: Path | None = None) -> int` `priv` (L496-517)
 - @brief Remove installed bundled resources for all enabled CLIs.
 - @details Delegates uninstallation to `uninstall_enabled`, prints per-CLI removed skill counts, prints an informational message when no CLI is enabled, and reports collected failures.
 - @param home {Path | None} Optional home-directory override.
 - @return {int} Exit code: 0 when no failure occurs; 1 when any failure occurs.
 - @satisfies REQ-047 REQ-054 REQ-055 REQ-056
 
-### fn `def _show(home: Path | None = None) -> int` `priv` (L515-527)
+### fn `def _show(home: Path | None = None) -> int` `priv` (L518-530)
 - @brief Print packaged resources, CLI configuration, and installation status.
 - @details Delegates report rendering to `build_show` and prints the result.
 - @param home {Path | None} Optional home-directory override.
@@ -700,7 +721,7 @@ documented order.
 - @throws {OSError} When bundled resources or the configuration cannot be read.
 - @satisfies REQ-037 REQ-038 REQ-039 REQ-042
 
-### fn `def _upgrade_command(options: list[str], revision: str | None = None) -> list[str] | None` `priv` (L528-555)
+### fn `def _upgrade_command(options: list[str], revision: str | None = None) -> list[str] | None` `priv` (L531-558)
 - @brief Resolve the upgrade argv for the options following `--upgrade`.
 - @details Accepts any order of the auxiliary options `--dev`, `--develop`, and `--force`; returns `None` for unknown options, duplicate options, and the redundant `--dev` plus `--develop` combination. `--force` selects the `--force --reinstall --refresh` reinstallation argv; `--dev` or `--develop` selects the GitHub `--from` argv, pinned to `revision` when supplied. Complexity O(n) where n is the option count.
 - @param options {list[str]} Option tokens following `--upgrade`; empty for the plain `--upgrade` form.
@@ -708,7 +729,7 @@ documented order.
 - @return {list[str]} Matching upgrade argv; `None` when the options are invalid.
 - @satisfies DES-082 DES-103 REQ-010 REQ-063 REQ-067 REQ-068
 
-### fn `def _configure(args: list[str], home: Path | None = None) -> int` `priv` (L556-618)
+### fn `def _configure(args: list[str], home: Path | None = None) -> int` `priv` (L559-621)
 - @brief Execute one configuration display or mutation command.
 - @details Dispatches `--print`, `--info`, `--print-raw`, `--get`, `--set`, and `--unset` against the canonical schema. Valid output goes to stdout; every diagnostic goes to stderr with exit status 1 and no partial success output. `--print-raw` writes the stored bytes unchanged and never applies tree formatting.
 - @param args {list[str]} Command token followed by its canonical path and value.
@@ -716,12 +737,12 @@ documented order.
 - @return {int} Exit code: 0 on success; 1 on any configuration failure.
 - @satisfies DES-105 DES-106 DES-111 DES-115 DES-116 DES-117 DES-130
 
-### fn `def main(argv: list[str] | None = None) -> int` (L619-718)
+### fn `def main(argv: list[str] | None = None) -> int` (L622-728)
 - @brief Run the automatic release check and dispatch one CLI command.
-- @details Executes `check_version` before argument parsing (forced by `--ver` or `--version`), then routes to help, version, management, enable/disable, install, uninstall, show, or configuration handlers. Configuration commands dispatch through `_configure` against the canonical schema. The `--upgrade` branch, for any accepted `--dev`/`--develop`/`--force` combination, pins the GitHub git source to the latest release tag resolved by `_latest_release_ref` and chains `cli-skills install` after a successful Linux upgrade when the enabled configuration is non-empty and returns the chained exit code. The `--ver` and `--version` branch prints the installed, PyPI, and GitHub versions on the aligned `Current Installed`, `Latest @ PyPI`, and `Latest @ GitHub` lines built by `_report_line`, printing `unavailable (<reason>)` and `unknown (<reason>)` values when the PyPI or GitHub request fails.
+- @details Executes `check_version` before argument parsing (forced by `--ver` or `--version`), then routes to help, version, management, enable/disable, install, uninstall, show, or configuration handlers. Configuration commands dispatch through `_configure` against the canonical schema. The `install` command accepts the `--enable-skills-debug` option, which installs the packaged `DEBUG.md` appended to the installed `SKILL.md`; without the option `DEBUG.md` files are excluded. The `--upgrade` branch, for any accepted `--dev`/`--develop`/`--force` combination, pins the GitHub git source to the latest release tag resolved by `_latest_release_ref` and chains `cli-skills install` after a successful Linux upgrade when the enabled configuration is non-empty and returns the chained exit code. The `--ver` and `--version` branch prints the installed, PyPI, and GitHub versions on the aligned `Current Installed`, `Latest @ PyPI`, and `Latest @ GitHub` lines built by `_report_line`, printing `unavailable (<reason>)` and `unknown (<reason>)` values when the PyPI or GitHub request fails.
 - @param argv {list[str] | None} Command-line arguments; defaults to `sys.argv[1:]`.
 - @return {int} Process exit code: 0 on success; 1 on upgrade or install failure; 2 on usage errors.
-- @satisfies REQ-006 REQ-007 REQ-008 REQ-009 REQ-010 REQ-011 REQ-012 REQ-013 REQ-014 REQ-015 REQ-024 REQ-025 REQ-026 REQ-029 REQ-030 REQ-031 REQ-032 REQ-037 REQ-042 REQ-043 REQ-044 REQ-045 REQ-046 REQ-047 REQ-054 REQ-055 REQ-056 REQ-057 REQ-058 REQ-059 REQ-060 REQ-061 REQ-062 REQ-063 REQ-064 REQ-065 REQ-066 REQ-067 REQ-068 REQ-069 REQ-070 REQ-071 DES-089 DES-103 DES-105 DES-106 DES-130
+- @satisfies REQ-006 REQ-007 REQ-008 REQ-009 REQ-010 REQ-011 REQ-012 REQ-013 REQ-014 REQ-015 REQ-024 REQ-025 REQ-026 REQ-029 REQ-030 REQ-031 REQ-032 REQ-037 REQ-042 REQ-043 REQ-044 REQ-045 REQ-046 REQ-047 REQ-054 REQ-055 REQ-056 REQ-057 REQ-058 REQ-059 REQ-060 REQ-061 REQ-062 REQ-063 REQ-064 REQ-065 REQ-066 REQ-067 REQ-068 REQ-069 REQ-070 REQ-071 REQ-078 REQ-079 REQ-080 REQ-081 DES-089 DES-103 DES-105 DES-106 DES-130
 
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
@@ -755,24 +776,24 @@ documented order.
 |`_unsupported`|fn|priv|403-414|def _unsupported(name: str) -> str|
 |`_enable`|fn|priv|415-440|def _enable(name: str, home: Path | None = None) -> int|
 |`_disable`|fn|priv|441-467|def _disable(name: str, home: Path | None = None) -> int|
-|`_install`|fn|priv|468-492|def _install(home: Path | None = None) -> int|
-|`_uninstall`|fn|priv|493-514|def _uninstall(home: Path | None = None) -> int|
-|`_show`|fn|priv|515-527|def _show(home: Path | None = None) -> int|
-|`_upgrade_command`|fn|priv|528-555|def _upgrade_command(options: list[str], revision: str | ...|
-|`_configure`|fn|priv|556-618|def _configure(args: list[str], home: Path | None = None)...|
-|`main`|fn|pub|619-718|def main(argv: list[str] | None = None) -> int|
+|`_install`|fn|priv|468-495|def _install(home: Path | None = None, debug_overlay: boo...|
+|`_uninstall`|fn|priv|496-517|def _uninstall(home: Path | None = None) -> int|
+|`_show`|fn|priv|518-530|def _show(home: Path | None = None) -> int|
+|`_upgrade_command`|fn|priv|531-558|def _upgrade_command(options: list[str], revision: str | ...|
+|`_configure`|fn|priv|559-621|def _configure(args: list[str], home: Path | None = None)...|
+|`main`|fn|pub|622-728|def main(argv: list[str] | None = None) -> int|
 
 
 ---
 
-# installer.py | Python | 227L | 8 symbols | 7 imports | 14 comments
+# installer.py | Python | 234L | 8 symbols | 7 imports | 14 comments
 > Path: `src/cli_skills/installer.py`
 - @brief Orchestrate skill installation for enabled CLI targets.
 - @details Builds the bundled resource catalog, resolves manifest skill
 directories, invokes the configured CLI adapters, and aggregates
 per-CLI outcomes for installation and uninstallation. Rejects a
 non-canonical skill support layout through the catalog builder.
-- @satisfies PRJ-009 PRJ-011 REQ-029 REQ-030 REQ-032 REQ-035 REQ-047 REQ-048 REQ-051 REQ-052 REQ-053 REQ-056 DES-055 DES-062 DES-064 DES-073
+- @satisfies PRJ-009 PRJ-011 REQ-029 REQ-030 REQ-032 REQ-035 REQ-047 REQ-048 REQ-051 REQ-052 REQ-053 REQ-056 REQ-080 REQ-081 DES-055 DES-062 DES-064 DES-073
 
 ## Imports
 ```
@@ -804,7 +825,7 @@ from .targets import CliTarget, resolve_target
 
 ### fn `def _skill_directories(` `priv` (L63-65)
 
-### fn `def install_target(` (L93-97)
+### fn `def install_target(` (L93-98)
 - @brief Resolve manifest skill entries to packaged skill directories.
 - @details Validates each entry file path, deduplicates by directory name, and
 returns directories sorted by name.
@@ -815,20 +836,23 @@ returns directories sorted by name.
 missing.
 - @satisfies DES-055 DES-062 REQ-035
 
-### fn `def install_status_rows(` (L121-122)
+### fn `def install_status_rows(` (L125-127)
 - @brief Install manifest skills for one CLI target.
 - @details Resolves manifest skill directories and delegates skill-tree
-synchronization to the adapter.
+synchronization to the adapter, selecting the debug-overlay
+installation mode.
 - @param target {CliTarget} CLI adapter to install.
 - @param catalog {dict[str, list[dict[str, str]]]} Manifest catalog.
 - @param resources_root {Path} Resources root directory.
 - @param home {Path | None} Optional home-directory override.
+- @param debug_overlay {bool} When `True`, append each packaged `DEBUG.md`
+to the installed `SKILL.md`; when `False`, exclude `DEBUG.md`.
 - @return {InstallSummary} Installed skill count and names.
 - @throws {InstallError} When a manifest-listed source path is missing.
 - @throws {OSError} When copying, pruning, or directory creation fails.
-- @satisfies REQ-029 DES-055 DES-056 DES-057 DES-062
+- @satisfies REQ-029 REQ-080 REQ-081 DES-055 DES-056 DES-057 DES-062
 
-### fn `def uninstall_target(` (L167-171)
+### fn `def uninstall_target(` (L174-178)
 - @brief Install bundled resources for every enabled CLI and build outcome rows.
 - @details Loads user configuration and builds the resource catalog once.
 Installs every manifest skill into each enabled CLI and emits one
@@ -841,11 +865,13 @@ failing CLI marks its rows `FAILED` while remaining CLI
 processing continues. A catalog build failure yields no rows and
 one `catalog:` diagnostic.
 - @param home {Path | None} Optional home-directory override.
+- @param debug_overlay {bool} When `True`, install with the packaged
+`DEBUG.md` appended to the installed `SKILL.md`.
 - @return {tuple[list[tuple[str, str, str, str, str]], list[str]]} Outcome
 rows and failure diagnostics; both empty when no CLI is enabled.
-- @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 DES-064 DES-073
+- @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 REQ-080 REQ-081 DES-064 DES-073
 
-### fn `def uninstall_enabled(` (L196-197)
+### fn `def uninstall_enabled(` (L203-204)
 - @brief Remove manifest skills for one CLI target.
 - @details Resolves manifest skill directory names and delegates deletion to
 the adapter removal method. Missing destinations count as removed.
@@ -866,10 +892,10 @@ Destination entries outside manifest skill names are preserved.
 |`InstallSummary`|class|pub|32-47|class InstallSummary|
 |`UninstallSummary`|class|pub|49-62|class UninstallSummary|
 |`_skill_directories`|fn|priv|63-65|def _skill_directories(|
-|`install_target`|fn|pub|93-97|def install_target(|
-|`install_status_rows`|fn|pub|121-122|def install_status_rows(|
-|`uninstall_target`|fn|pub|167-171|def uninstall_target(|
-|`uninstall_enabled`|fn|pub|196-197|def uninstall_enabled(|
+|`install_target`|fn|pub|93-98|def install_target(|
+|`install_status_rows`|fn|pub|125-127|def install_status_rows(|
+|`uninstall_target`|fn|pub|174-178|def uninstall_target(|
+|`uninstall_enabled`|fn|pub|203-204|def uninstall_enabled(|
 
 
 ---
@@ -1313,7 +1339,7 @@ from typing import Any
 
 ---
 
-# show.py | Python | 290L | 14 symbols | 7 imports | 13 comments
+# show.py | Python | 307L | 14 symbols | 7 imports | 13 comments
 > Path: `src/cli_skills/show.py`
 - @brief Render packaged resource inventory, CLI configuration, and installation status.
 - @details Builds three deterministic box-drawing-bordered tables: bundled skills from
@@ -1328,22 +1354,22 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
-from .catalog import RESOURCES_ROOT, build_catalog
+from .catalog import (
 from .settings import load_config
 from .targets import TARGETS, resolve_home
 ```
 
 ## Definitions
 
-- var `MAX_CELL_WIDTH = 48` (L22)
+- var `MAX_CELL_WIDTH = 48` (L28)
 - @brief Maximum rendered width of one table cell in characters.
-- var `STATUS_OK = "OK"` (L24)
+- var `STATUS_OK = "OK"` (L30)
 - @brief Status value for a resource whose destination files match the package.
-- var `STATUS_MISSING = "MISSING"` (L26)
+- var `STATUS_MISSING = "MISSING"` (L32)
 - @brief Status value for a resource with missing destination directories or files.
-- var `STATUS_STALE = "STALE"` (L28)
+- var `STATUS_STALE = "STALE"` (L34)
 - @brief Status value for a resource whose destination files differ from the package.
-### fn `def _wrap(text: str, width: int) -> list[str]` `priv` (L31-64)
+### fn `def _wrap(text: str, width: int) -> list[str]` `priv` (L37-70)
 - @brief Wrap one cell value into fixed-width lines on word boundaries.
 - @details Collapses whitespace, splits overlong tokens into `width`-sized chunks, and greedily packs words without exceeding `width`.
 - @param text {str} Cell value to wrap.
@@ -1351,9 +1377,9 @@ from .targets import TARGETS, resolve_home
 - @return {list[str]} Rendered lines; `[""]` for an empty value.
 - @satisfies DES-066
 
-### fn `def render_table(` (L65-68)
+### fn `def render_table(` (L71-74)
 
-### fn `def border(left: str, middle: str, right: str, fill: str = "─") -> str` (L91-93)
+### fn `def border(left: str, middle: str, right: str, fill: str = "─") -> str` (L97-99)
 - @brief Render a box-drawing-bordered grid table with aligned and wrapped cells.
 - @details Column widths are the longest cell capped by `max_width`; the
 header opens with the rounded `╭─┬╮` border, the header separator
@@ -1366,42 +1392,44 @@ cells are padded to the row height.
 - @return {str} Rendered table text without trailing newline.
 - @satisfies DES-066 DES-195 DES-196
 
-### fn `def render(cells: Sequence[str]) -> list[str]` (L98-116)
+### fn `def render(cells: Sequence[str]) -> list[str]` (L104-122)
 
-### fn `def _resource_rows(` `priv` (L124-125)
+### fn `def _resource_rows(` `priv` (L130-131)
 
-### fn `def _cli_rows(` `priv` (L147-149)
+### fn `def _cli_rows(` `priv` (L153-155)
 - @brief Build inventory rows from manifest catalog entries.
 - @details Emits skills preserving manifest entry order.
 - @param catalog {dict[str, list[dict[str, str]]]} Manifest catalog.
 - @return {list[tuple[str, str, str, str]]} `(type, name, file, description)` rows.
 - @satisfies REQ-037
 
-### fn `def _files_match(source: Path, destination: Path) -> str` `priv` (L174-192)
+### fn `def _files_match(source: Path, destination: Path, accepted: tuple[bytes, ...] = ()) -> str` `priv` (L180-203)
 - @brief Build CLI configuration rows from the adapter registry.
 - @brief Compare one packaged file with its installed destination file.
 - @details Reports alphabetical registry order, enabled state, and the
 home-relative skills destination.
+- @details A destination file whose bytes equal the packaged bytes or any explicitly accepted variant byte string matches.
 - @param config {dict[str, object]} Normalized user configuration.
 - @param home {Path | None} Optional home-directory override.
 - @param source {Path} Packaged file path.
 - @param destination {Path} Installed destination file path.
+- @param accepted {tuple[bytes, ...]} Additional destination byte strings accepted as equal to the packaged file.
 - @return {list[tuple[str, str, str]]} `(cli, enabled, skills path)` rows.
-- @return {str} `OK` for identical bytes, `MISSING` for absent destination, `STALE` for differing bytes or unreadable content.
+- @return {str} `OK` for identical or accepted bytes, `MISSING` for absent destination, `STALE` for differing bytes or unreadable content.
 - @satisfies REQ-038 DES-092
-- @satisfies REQ-040
+- @satisfies REQ-040 REQ-082
 
-### fn `def _skill_status(source: Path, destination: Path) -> str` `priv` (L193-216)
+### fn `def _skill_status(source: Path, destination: Path) -> str` `priv` (L204-233)
 - @brief Compare a packaged skill directory with its installed copy.
-- @details Every packaged regular file must exist in the destination with identical bytes.
+- @details Every packaged regular file except the never-installed `DEBUG.md` must exist in the destination with identical bytes. The `SKILL.md` comparison additionally accepts the canonical debug-appended variant, so an installation performed with `--enable-skills-debug` reports `OK`.
 - @param source {Path} Packaged skill directory.
 - @param destination {Path} Installed skill destination directory.
 - @return {str} `OK` when all files match; `MISSING` when the package or a destination file is absent; `STALE` on content mismatch.
-- @satisfies REQ-040
+- @satisfies REQ-040 REQ-082 DES-217
 
-### fn `def _install_rows(` `priv` (L217-220)
+### fn `def _install_rows(` `priv` (L234-237)
 
-### fn `def build_show(home: Path | None = None) -> str` (L257-290)
+### fn `def build_show(home: Path | None = None) -> str` (L274-307)
 - @brief Build per-skill per-enabled-CLI installation status rows.
 - @brief Build the complete `show` report text.
 - @details Scans adapter destination directories for each manifest skill
@@ -1422,25 +1450,25 @@ installed)` rows.
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`MAX_CELL_WIDTH`|var|pub|22||
-|`STATUS_OK`|var|pub|24||
-|`STATUS_MISSING`|var|pub|26||
-|`STATUS_STALE`|var|pub|28||
-|`_wrap`|fn|priv|31-64|def _wrap(text: str, width: int) -> list[str]|
-|`render_table`|fn|pub|65-68|def render_table(|
-|`border`|fn|pub|91-93|def border(left: str, middle: str, right: str, fill: str ...|
-|`render`|fn|pub|98-116|def render(cells: Sequence[str]) -> list[str]|
-|`_resource_rows`|fn|priv|124-125|def _resource_rows(|
-|`_cli_rows`|fn|priv|147-149|def _cli_rows(|
-|`_files_match`|fn|priv|174-192|def _files_match(source: Path, destination: Path) -> str|
-|`_skill_status`|fn|priv|193-216|def _skill_status(source: Path, destination: Path) -> str|
-|`_install_rows`|fn|priv|217-220|def _install_rows(|
-|`build_show`|fn|pub|257-290|def build_show(home: Path | None = None) -> str|
+|`MAX_CELL_WIDTH`|var|pub|28||
+|`STATUS_OK`|var|pub|30||
+|`STATUS_MISSING`|var|pub|32||
+|`STATUS_STALE`|var|pub|34||
+|`_wrap`|fn|priv|37-70|def _wrap(text: str, width: int) -> list[str]|
+|`render_table`|fn|pub|71-74|def render_table(|
+|`border`|fn|pub|97-99|def border(left: str, middle: str, right: str, fill: str ...|
+|`render`|fn|pub|104-122|def render(cells: Sequence[str]) -> list[str]|
+|`_resource_rows`|fn|priv|130-131|def _resource_rows(|
+|`_cli_rows`|fn|priv|153-155|def _cli_rows(|
+|`_files_match`|fn|priv|180-203|def _files_match(source: Path, destination: Path, accepte...|
+|`_skill_status`|fn|priv|204-233|def _skill_status(source: Path, destination: Path) -> str|
+|`_install_rows`|fn|priv|234-237|def _install_rows(|
+|`build_show`|fn|pub|274-307|def build_show(home: Path | None = None) -> str|
 
 
 ---
 
-# targets.py | Python | 293L | 21 symbols | 5 imports | 27 comments
+# targets.py | Python | 317L | 21 symbols | 6 imports | 27 comments
 > Path: `src/cli_skills/targets.py`
 - @brief Provide per-CLI skill installation adapters.
 - @details Defines the `CliTarget` abstraction and one concrete adapter for each
@@ -1461,46 +1489,49 @@ import shutil
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from pathlib import Path
+from .catalog import DEBUG_FILE, SKILL_FILE, debug_overlay_bytes
 ```
 
 ## Definitions
 
-### fn `def resolve_home(home: Path | None) -> Path` (L24-36)
+### fn `def resolve_home(home: Path | None) -> Path` (L26-38)
 - @brief Resolve the user home directory used for destination paths.
 - @details Returns the explicit override when provided; otherwise resolves `Path.home()`. Centralizes home resolution for deterministic tests and adapter reuse.
 - @param home {Path | None} Optional home-directory override.
 - @return {Path} Effective home directory path.
 - @satisfies DES-049
 
-### fn `def sync_skill_tree(source: Path, destination: Path) -> None` (L37-69)
+### fn `def sync_skill_tree(source: Path, destination: Path, debug_overlay: bool = False) -> None` (L39-90)
 - @brief Replace a destination skill directory with packaged contents.
-- @details Copies the source tree recursively with overwrite, then removes destination files and directories absent from the source tree. Destination skill files become byte-identical copies of package files. Pruning runs deepest-first to keep directory removal safe.
+- @details Copies the source tree recursively with overwrite, excluding the packaged `DEBUG.md` from every installation mode. With `debug_overlay` set and the packaged skill carrying a `DEBUG.md`, the destination `SKILL.md` receives the canonical debug-appended bytes; otherwise the plain packaged `SKILL.md` is installed. Destination files and directories absent from the effective package, including any stale destination `DEBUG.md`, are removed. Pruning runs deepest-first to keep directory removal safe.
 - @param source {Path} Packaged skill directory containing `SKILL.md`.
 - @param destination {Path} Target skill directory named after `source.name`.
+- @param debug_overlay {bool} When `True`, install the packaged `DEBUG.md` appended to the destination `SKILL.md`.
 - @return {None}
 - @throws {OSError} When directory creation, copying, or pruning fails.
-- @satisfies DES-055 DES-056 DES-057 DES-063
+- @satisfies DES-055 DES-056 DES-057 DES-063 REQ-080 REQ-081
 - @pre `source` MUST be an existing directory.
-- @post `destination` contains exactly the source tree paths and contents. @complexity O(S + D) where S is source entries and D is destination entries.
+- @post `destination` contains exactly the effective source tree paths and contents; no destination `DEBUG.md` file exists. @complexity O(S + D) where S is source entries and D is destination entries.
 
-### class `class CliTarget(ABC)` : ABC (L70-132)
+### class `class CliTarget(ABC)` : ABC (L91-156)
 - @brief Abstract adapter for a supported CLI installation target.
 - @details Subclasses declare the CLI name and resolve the user-level skill destination directory. Base methods implement deterministic skill-tree synchronization and managed skill removal.
 - @satisfies DES-049 REQ-048
-- fn `def skills_dir(self, home: Path | None = None) -> Path` (L83-90)
+- fn `def skills_dir(self, home: Path | None = None) -> Path` (L104-111)
   - @brief Resolve the CLI user-level skills destination directory.
   - @param home {Path | None} Optional home-directory override.
   - @return {Path} Skills destination directory.
   - @satisfies DES-050 DES-051 DES-052 DES-053 DES-054
-- fn `def install_skills(self, sources: Iterable[Path], home: Path | None = None) -> int` (L91-108)
+- fn `def install_skills(self, sources: Iterable[Path], home: Path | None = None, debug_overlay: bool = False) -> int` (L112-132)
   - @brief Install packaged skill directories into this CLI destination.
-  - @details Synchronizes each source directory into `<skills_dir>/<source.name>` using `sync_skill_tree`.
+  - @details Synchronizes each source directory into `<skills_dir>/<source.name>` using `sync_skill_tree`, forwarding the debug-overlay installation mode.
   - @param sources {Iterable[Path]} Packaged skill directories.
   - @param home {Path | None} Optional home-directory override.
+  - @param debug_overlay {bool} When `True`, append each packaged `DEBUG.md` to the installed `SKILL.md`.
   - @return {int} Number of processed skill directories.
   - @throws {OSError} When synchronization fails.
-  - @satisfies DES-055 DES-056 DES-057 DES-063
-- fn `def remove_skills(self, names: Iterable[str], home: Path | None = None) -> int` (L109-132)
+  - @satisfies DES-055 DES-056 DES-057 DES-063 REQ-080 REQ-081
+- fn `def remove_skills(self, names: Iterable[str], home: Path | None = None) -> int` (L133-156)
   - @brief Remove managed skill directories from this CLI destination.
   - @details Deletes `<skills_dir>/<name>` recursively for each name. Missing destinations count as removed and do not raise. Destination entries outside `names` are preserved and no directory is created. Complexity O(N) deletions where N is the number of names.
   - @param names {Iterable[str]} Managed skill directory names.
@@ -1509,11 +1540,11 @@ from pathlib import Path
   - @throws {OSError} When recursive directory deletion fails.
   - @satisfies REQ-048 REQ-051 REQ-052
 
-### class `class PiTarget(CliTarget)` : CliTarget (L133-151)
+### class `class PiTarget(CliTarget)` : CliTarget (L157-175)
 - @brief Installation adapter for the `pi` coding agent.
 - @details Installs skills under `$HOME/.pi/agent/skills`.
 - @satisfies DES-050
-- fn `def skills_dir(self, home: Path | None = None) -> Path` (L142-151)
+- fn `def skills_dir(self, home: Path | None = None) -> Path` (L166-175)
   - @brief Installation adapter for the `pi` coding agent.
   - @brief Resolve the pi user-level skills directory.
   - @details Installs skills under `$HOME/.pi/agent/skills`.
@@ -1522,11 +1553,11 @@ from pathlib import Path
   - @satisfies DES-050
   - @satisfies DES-050
 
-### class `class OpenClawTarget(CliTarget)` : CliTarget (L152-170)
+### class `class OpenClawTarget(CliTarget)` : CliTarget (L176-194)
 - @brief Installation adapter for the `openclaw` agent workspace.
 - @details Installs skills under `$HOME/.openclaw/workspace/skills`.
 - @satisfies DES-051
-- fn `def skills_dir(self, home: Path | None = None) -> Path` (L161-170)
+- fn `def skills_dir(self, home: Path | None = None) -> Path` (L185-194)
   - @brief Installation adapter for the `openclaw` agent workspace.
   - @brief Resolve the openclaw user-level skills directory.
   - @details Installs skills under `$HOME/.openclaw/workspace/skills`.
@@ -1535,11 +1566,11 @@ from pathlib import Path
   - @satisfies DES-051
   - @satisfies DES-051
 
-### class `class CodexTarget(CliTarget)` : CliTarget (L171-189)
+### class `class CodexTarget(CliTarget)` : CliTarget (L195-213)
 - @brief Installation adapter for the `codex` CLI.
 - @details Installs skills under `$HOME/.codex/skills`.
 - @satisfies DES-052
-- fn `def skills_dir(self, home: Path | None = None) -> Path` (L180-189)
+- fn `def skills_dir(self, home: Path | None = None) -> Path` (L204-213)
   - @brief Installation adapter for the `codex` CLI.
   - @brief Resolve the codex user-level skills directory.
   - @details Installs skills under `$HOME/.codex/skills`.
@@ -1548,11 +1579,11 @@ from pathlib import Path
   - @satisfies DES-052
   - @satisfies DES-052
 
-### class `class CopilotTarget(CliTarget)` : CliTarget (L190-208)
+### class `class CopilotTarget(CliTarget)` : CliTarget (L214-232)
 - @brief Installation adapter for the `copilot` CLI.
 - @details Installs skills under `$HOME/.copilot/skills`.
 - @satisfies DES-091
-- fn `def skills_dir(self, home: Path | None = None) -> Path` (L199-208)
+- fn `def skills_dir(self, home: Path | None = None) -> Path` (L223-232)
   - @brief Installation adapter for the `copilot` CLI.
   - @brief Resolve the copilot user-level skills directory.
   - @details Installs skills under `$HOME/.copilot/skills`.
@@ -1561,11 +1592,11 @@ from pathlib import Path
   - @satisfies DES-091
   - @satisfies DES-091
 
-### class `class AntigravityTarget(CliTarget)` : CliTarget (L209-227)
+### class `class AntigravityTarget(CliTarget)` : CliTarget (L233-251)
 - @brief Installation adapter for Google Antigravity.
 - @details Installs skills under `$HOME/.gemini/config/skills`.
 - @satisfies DES-053
-- fn `def skills_dir(self, home: Path | None = None) -> Path` (L218-227)
+- fn `def skills_dir(self, home: Path | None = None) -> Path` (L242-251)
   - @brief Installation adapter for Google Antigravity.
   - @brief Resolve the antigravity user-level skills directory.
   - @details Installs skills under `$HOME/.gemini/config/skills`.
@@ -1574,11 +1605,11 @@ from pathlib import Path
   - @satisfies DES-053
   - @satisfies DES-053
 
-### class `class OpenCodeTarget(CliTarget)` : CliTarget (L228-246)
+### class `class OpenCodeTarget(CliTarget)` : CliTarget (L252-270)
 - @brief Installation adapter for the `opencode` CLI.
 - @details Installs skills under `$HOME/.config/opencode/skills`.
 - @satisfies DES-090
-- fn `def skills_dir(self, home: Path | None = None) -> Path` (L237-246)
+- fn `def skills_dir(self, home: Path | None = None) -> Path` (L261-270)
   - @brief Installation adapter for the `opencode` CLI.
   - @brief Resolve the opencode user-level skills directory.
   - @details Installs skills under `$HOME/.config/opencode/skills`.
@@ -1587,11 +1618,11 @@ from pathlib import Path
   - @satisfies DES-090
   - @satisfies DES-090
 
-### class `class ClaudeTarget(CliTarget)` : CliTarget (L247-265)
+### class `class ClaudeTarget(CliTarget)` : CliTarget (L271-289)
 - @brief Installation adapter for the `claude` CLI.
 - @details Installs skills under `$HOME/.claude/skills`.
 - @satisfies DES-054
-- fn `def skills_dir(self, home: Path | None = None) -> Path` (L256-265)
+- fn `def skills_dir(self, home: Path | None = None) -> Path` (L280-289)
   - @brief Installation adapter for the `claude` CLI.
   - @brief Resolve the claude user-level skills directory.
   - @details Installs skills under `$HOME/.claude/skills`.
@@ -1600,7 +1631,7 @@ from pathlib import Path
   - @satisfies DES-054
   - @satisfies DES-054
 
-### fn `def resolve_target(name: str) -> CliTarget | None` (L284-293)
+### fn `def resolve_target(name: str) -> CliTarget | None` (L308-317)
 - @brief Registry of supported CLI adapters keyed by canonical CLI name.
 - @brief Resolve a CLI adapter by canonical name.
 - @details Alphabetical key order defines the supported-name listing in
@@ -1614,27 +1645,27 @@ diagnostics and `show` tables.
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`resolve_home`|fn|pub|24-36|def resolve_home(home: Path | None) -> Path|
-|`sync_skill_tree`|fn|pub|37-69|def sync_skill_tree(source: Path, destination: Path) -> None|
-|`CliTarget`|class|pub|70-132|class CliTarget(ABC)|
-|`CliTarget.skills_dir`|fn|pub|83-90|def skills_dir(self, home: Path | None = None) -> Path|
-|`CliTarget.install_skills`|fn|pub|91-108|def install_skills(self, sources: Iterable[Path], home: P...|
-|`CliTarget.remove_skills`|fn|pub|109-132|def remove_skills(self, names: Iterable[str], home: Path ...|
-|`PiTarget`|class|pub|133-151|class PiTarget(CliTarget)|
-|`PiTarget.skills_dir`|fn|pub|142-151|def skills_dir(self, home: Path | None = None) -> Path|
-|`OpenClawTarget`|class|pub|152-170|class OpenClawTarget(CliTarget)|
-|`OpenClawTarget.skills_dir`|fn|pub|161-170|def skills_dir(self, home: Path | None = None) -> Path|
-|`CodexTarget`|class|pub|171-189|class CodexTarget(CliTarget)|
-|`CodexTarget.skills_dir`|fn|pub|180-189|def skills_dir(self, home: Path | None = None) -> Path|
-|`CopilotTarget`|class|pub|190-208|class CopilotTarget(CliTarget)|
-|`CopilotTarget.skills_dir`|fn|pub|199-208|def skills_dir(self, home: Path | None = None) -> Path|
-|`AntigravityTarget`|class|pub|209-227|class AntigravityTarget(CliTarget)|
-|`AntigravityTarget.skills_dir`|fn|pub|218-227|def skills_dir(self, home: Path | None = None) -> Path|
-|`OpenCodeTarget`|class|pub|228-246|class OpenCodeTarget(CliTarget)|
-|`OpenCodeTarget.skills_dir`|fn|pub|237-246|def skills_dir(self, home: Path | None = None) -> Path|
-|`ClaudeTarget`|class|pub|247-265|class ClaudeTarget(CliTarget)|
-|`ClaudeTarget.skills_dir`|fn|pub|256-265|def skills_dir(self, home: Path | None = None) -> Path|
-|`resolve_target`|fn|pub|284-293|def resolve_target(name: str) -> CliTarget | None|
+|`resolve_home`|fn|pub|26-38|def resolve_home(home: Path | None) -> Path|
+|`sync_skill_tree`|fn|pub|39-90|def sync_skill_tree(source: Path, destination: Path, debu...|
+|`CliTarget`|class|pub|91-156|class CliTarget(ABC)|
+|`CliTarget.skills_dir`|fn|pub|104-111|def skills_dir(self, home: Path | None = None) -> Path|
+|`CliTarget.install_skills`|fn|pub|112-132|def install_skills(self, sources: Iterable[Path], home: P...|
+|`CliTarget.remove_skills`|fn|pub|133-156|def remove_skills(self, names: Iterable[str], home: Path ...|
+|`PiTarget`|class|pub|157-175|class PiTarget(CliTarget)|
+|`PiTarget.skills_dir`|fn|pub|166-175|def skills_dir(self, home: Path | None = None) -> Path|
+|`OpenClawTarget`|class|pub|176-194|class OpenClawTarget(CliTarget)|
+|`OpenClawTarget.skills_dir`|fn|pub|185-194|def skills_dir(self, home: Path | None = None) -> Path|
+|`CodexTarget`|class|pub|195-213|class CodexTarget(CliTarget)|
+|`CodexTarget.skills_dir`|fn|pub|204-213|def skills_dir(self, home: Path | None = None) -> Path|
+|`CopilotTarget`|class|pub|214-232|class CopilotTarget(CliTarget)|
+|`CopilotTarget.skills_dir`|fn|pub|223-232|def skills_dir(self, home: Path | None = None) -> Path|
+|`AntigravityTarget`|class|pub|233-251|class AntigravityTarget(CliTarget)|
+|`AntigravityTarget.skills_dir`|fn|pub|242-251|def skills_dir(self, home: Path | None = None) -> Path|
+|`OpenCodeTarget`|class|pub|252-270|class OpenCodeTarget(CliTarget)|
+|`OpenCodeTarget.skills_dir`|fn|pub|261-270|def skills_dir(self, home: Path | None = None) -> Path|
+|`ClaudeTarget`|class|pub|271-289|class ClaudeTarget(CliTarget)|
+|`ClaudeTarget.skills_dir`|fn|pub|280-289|def skills_dir(self, home: Path | None = None) -> Path|
+|`resolve_target`|fn|pub|308-317|def resolve_target(name: str) -> CliTarget | None|
 
 
 ---

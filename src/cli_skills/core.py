@@ -107,7 +107,7 @@ Management Commands:
 Installation Commands:
   enable <cli name>  - Enable skill installation for a supported CLI.
   disable <cli name> - Disable skill installation for a supported CLI.
-  install            - Install skills for every enabled CLI.
+  install            - Install skills for every enabled CLI; with --enable-skills-debug, append packaged DEBUG.md overlays to the installed SKILL.md.
   uninstall          - Remove installed skills for every enabled CLI.
 
 Reporting Commands:
@@ -465,23 +465,26 @@ def _disable(name: str, home: Path | None = None) -> int:
     return 0
 
 
-def _install(home: Path | None = None) -> int:
+def _install(home: Path | None = None, debug_overlay: bool = False) -> int:
     """
     @brief Install bundled resources for all enabled CLIs.
     @details Delegates installation and outcome-row building to
              `install_status_rows`, prints the `Installation Status` table
              with one row per manifest skill and enabled CLI, prints an
              informational message when no CLI is enabled, and reports
-             collected failures on the error stream.
+             collected failures on the error stream. The debug-overlay mode
+             appends each packaged `DEBUG.md` to the installed `SKILL.md`.
     @param home {Path | None} Optional home-directory override.
+    @param debug_overlay {bool} When `True`, install with the packaged
+            `DEBUG.md` appended to the installed `SKILL.md`.
     @return {int} Exit code: 0 when no failure occurs; 1 when any failure
             occurs.
-    @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 DES-200
+    @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 REQ-080 REQ-081 DES-200
     """
     if not load_config(home)["enabled"]:
         print("No CLI enabled. Use 'cli-skills enable <cli name>' first.")
         return 0
-    rows, errors = install_status_rows(home)
+    rows, errors = install_status_rows(home, debug_overlay=debug_overlay)
     if rows:
         print("Installation Status")
         print("\n".join(render_table(INSTALL_STATUS_HEADERS, rows)))
@@ -623,7 +626,11 @@ def main(argv: list[str] | None = None) -> int:
              `--ver` or `--version`), then routes to help, version,
              management, enable/disable, install, uninstall, show, or
              configuration handlers. Configuration commands dispatch through
-             `_configure` against the canonical schema. The `--upgrade`
+             `_configure` against the canonical schema. The `install`
+             command accepts the `--enable-skills-debug` option, which
+             installs the packaged `DEBUG.md` appended to the installed
+             `SKILL.md`; without the option `DEBUG.md` files are excluded.
+             The `--upgrade`
              branch, for any accepted
              `--dev`/`--develop`/`--force` combination, pins the GitHub git
              source to the latest release tag resolved by
@@ -646,6 +653,7 @@ def main(argv: list[str] | None = None) -> int:
                REQ-045 REQ-046 REQ-047 REQ-054 REQ-055 REQ-056 REQ-057
                REQ-058 REQ-059 REQ-060 REQ-061 REQ-062 REQ-063 REQ-064
                REQ-065 REQ-066 REQ-067 REQ-068 REQ-069 REQ-070 REQ-071
+               REQ-078 REQ-079 REQ-080 REQ-081
                DES-089 DES-103 DES-105 DES-106 DES-130
     """
     args = list(sys.argv[1:] if argv is None else argv)
@@ -664,7 +672,7 @@ def main(argv: list[str] | None = None) -> int:
             "--force": "With --upgrade, force download and complete reinstallation.",
             "enable": "Enable skill installation for a supported CLI.",
             "disable": "Disable skill installation for a supported CLI.",
-            "install": "Install skills for every enabled CLI.",
+            "install": "Install skills for every enabled CLI; with --enable-skills-debug, append packaged DEBUG.md overlays to the installed SKILL.md.",
             "uninstall": "Remove installed skills for every enabled CLI.",
             "show": "Show packaged resources, CLI configuration, and installation status.",
             "--print": "Print the configuration tree or a configuration subtree.",
@@ -708,6 +716,8 @@ def main(argv: list[str] | None = None) -> int:
         return _disable(args[1])
     if args == ["install"]:
         return _install()
+    if args == ["install", "--enable-skills-debug"]:
+        return _install(debug_overlay=True)
     if args == ["uninstall"]:
         return _uninstall()
     if args == ["show"]:

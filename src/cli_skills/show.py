@@ -14,7 +14,13 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
-from .catalog import RESOURCES_ROOT, build_catalog
+from .catalog import (
+    DEBUG_FILE,
+    RESOURCES_ROOT,
+    SKILL_FILE,
+    build_catalog,
+    debug_overlay_bytes,
+)
 from .settings import load_config
 from .targets import TARGETS, resolve_home
 
@@ -171,19 +177,24 @@ def _cli_rows(
     return rows
 
 
-def _files_match(source: Path, destination: Path) -> str:
+def _files_match(source: Path, destination: Path, accepted: tuple[bytes, ...] = ()) -> str:
     """
     @brief Compare one packaged file with its installed destination file.
+    @details A destination file whose bytes equal the packaged bytes or any
+            explicitly accepted variant byte string matches.
     @param source {Path} Packaged file path.
     @param destination {Path} Installed destination file path.
-    @return {str} `OK` for identical bytes, `MISSING` for absent destination,
-            `STALE` for differing bytes or unreadable content.
-    @satisfies REQ-040
+    @param accepted {tuple[bytes, ...]} Additional destination byte strings
+            accepted as equal to the packaged file.
+    @return {str} `OK` for identical or accepted bytes, `MISSING` for absent
+            destination, `STALE` for differing bytes or unreadable content.
+    @satisfies REQ-040 REQ-082
     """
     try:
         if not destination.is_file():
             return STATUS_MISSING
-        if source.read_bytes() != destination.read_bytes():
+        data = destination.read_bytes()
+        if data != source.read_bytes() and data not in accepted:
             return STATUS_STALE
     except OSError:
         return STATUS_STALE
@@ -193,22 +204,28 @@ def _files_match(source: Path, destination: Path) -> str:
 def _skill_status(source: Path, destination: Path) -> str:
     """
     @brief Compare a packaged skill directory with its installed copy.
-    @details Every packaged regular file must exist in the destination with
-             identical bytes.
+    @details Every packaged regular file except the never-installed
+             `DEBUG.md` must exist in the destination with identical bytes.
+             The `SKILL.md` comparison additionally accepts the canonical
+             debug-appended variant, so an installation performed with
+             `--enable-skills-debug` reports `OK`.
     @param source {Path} Packaged skill directory.
     @param destination {Path} Installed skill destination directory.
     @return {str} `OK` when all files match; `MISSING` when the package or a
             destination file is absent; `STALE` on content mismatch.
-    @satisfies REQ-040
+    @satisfies REQ-040 REQ-082 DES-217
     """
     if not source.is_dir() or not destination.is_dir():
         return STATUS_MISSING
     found = False
     for path in sorted(source.rglob("*")):
-        if not path.is_file():
+        if not path.is_file() or path.name == DEBUG_FILE:
             continue
         found = True
-        status = _files_match(path, destination / path.relative_to(source))
+        accepted: tuple[bytes, ...] = ()
+        if path.name == SKILL_FILE and (source / DEBUG_FILE).is_file():
+            accepted = (debug_overlay_bytes(source),)
+        status = _files_match(path, destination / path.relative_to(source), accepted)
         if status != STATUS_OK:
             return status
     return STATUS_OK if found else STATUS_MISSING

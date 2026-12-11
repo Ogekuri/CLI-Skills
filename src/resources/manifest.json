@@ -1,6 +1,11 @@
 {
   "skills": [
     {
+      "file": "skills/eatspot-discovery/SKILL.md",
+      "name": "eatspot-discovery",
+      "description": "Discover and validate bars, pastry shops, restaurants, cafes, and bakeries for breakfast, lunch, or dinner with budget, quality-grade, category, schedule, and distance constraints. Use when the user asks to find, compare, or validate food and beverage venues. All Google Maps data MUST come exclusively from the mcp-google-api MCP server's 18 tools; fabricated, simulated, or reconstructed data presented as API-verified is forbidden."
+    },
+    {
       "file": "skills/prompt-skill-architect/SKILL.md",
       "name": "prompt-skill-architect",
       "description": "Create, review, validate, debug, correct, modify, refactor, or optimize LLM agent prompts and skills. Use whenever a task authors or changes system/developer instructions, prompt templates, agent instruction files, SKILL.md, skill routing metadata, or prompt/skill evaluation cases, including incidental edits within larger tasks. Also use for ambiguity, instruction conflicts, prompt-injection resistance, and Pi/OpenClaw skill portability reviews."

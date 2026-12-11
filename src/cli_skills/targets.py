@@ -20,6 +20,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from pathlib import Path
 
+from .catalog import DEBUG_FILE, SKILL_FILE, debug_overlay_bytes
+
 
 def resolve_home(home: Path | None) -> Path:
     """
@@ -34,25 +36,44 @@ def resolve_home(home: Path | None) -> Path:
     return Path.home() if home is None else home
 
 
-def sync_skill_tree(source: Path, destination: Path) -> None:
+def sync_skill_tree(source: Path, destination: Path, debug_overlay: bool = False) -> None:
     """
     @brief Replace a destination skill directory with packaged contents.
-    @details Copies the source tree recursively with overwrite, then removes
-             destination files and directories absent from the source tree.
-             Destination skill files become byte-identical copies of package
-             files. Pruning runs deepest-first to keep directory removal safe.
+    @details Copies the source tree recursively with overwrite, excluding the
+             packaged `DEBUG.md` from every installation mode. With
+             `debug_overlay` set and the packaged skill carrying a
+             `DEBUG.md`, the destination `SKILL.md` receives the canonical
+             debug-appended bytes; otherwise the plain packaged `SKILL.md` is
+             installed. Destination files and directories absent from the
+             effective package, including any stale destination `DEBUG.md`,
+             are removed. Pruning runs deepest-first to keep directory
+             removal safe.
     @param source {Path} Packaged skill directory containing `SKILL.md`.
     @param destination {Path} Target skill directory named after `source.name`.
+    @param debug_overlay {bool} When `True`, install the packaged `DEBUG.md`
+            appended to the destination `SKILL.md`.
     @return {None}
     @throws {OSError} When directory creation, copying, or pruning fails.
     @pre `source` MUST be an existing directory.
-    @post `destination` contains exactly the source tree paths and contents.
+    @post `destination` contains exactly the effective source tree paths and
+            contents; no destination `DEBUG.md` file exists.
     @complexity O(S + D) where S is source entries and D is destination entries.
-    @satisfies DES-055 DES-056 DES-057 DES-063
+    @satisfies DES-055 DES-056 DES-057 DES-063 REQ-080 REQ-081
     """
     destination.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(source, destination, dirs_exist_ok=True)
-    expected = {path.relative_to(source) for path in source.rglob("*")}
+    shutil.copytree(
+        source,
+        destination,
+        dirs_exist_ok=True,
+        ignore=shutil.ignore_patterns(DEBUG_FILE),
+    )
+    if debug_overlay and (source / SKILL_FILE).is_file() and (source / DEBUG_FILE).is_file():
+        (destination / SKILL_FILE).write_bytes(debug_overlay_bytes(source))
+    expected = {
+        path.relative_to(source)
+        for path in source.rglob("*")
+        if path.name != DEBUG_FILE
+    }
     existing = sorted(
         destination.rglob("*"),
         key=lambda path: (len(path.parts), str(path)),
@@ -88,21 +109,24 @@ class CliTarget(ABC):
         @satisfies DES-050 DES-051 DES-052 DES-053 DES-054
         """
 
-    def install_skills(self, sources: Iterable[Path], home: Path | None = None) -> int:
+    def install_skills(self, sources: Iterable[Path], home: Path | None = None, debug_overlay: bool = False) -> int:
         """
         @brief Install packaged skill directories into this CLI destination.
         @details Synchronizes each source directory into
-                 `<skills_dir>/<source.name>` using `sync_skill_tree`.
+                 `<skills_dir>/<source.name>` using `sync_skill_tree`,
+                 forwarding the debug-overlay installation mode.
         @param sources {Iterable[Path]} Packaged skill directories.
         @param home {Path | None} Optional home-directory override.
+        @param debug_overlay {bool} When `True`, append each packaged
+                `DEBUG.md` to the installed `SKILL.md`.
         @return {int} Number of processed skill directories.
         @throws {OSError} When synchronization fails.
-        @satisfies DES-055 DES-056 DES-057 DES-063
+        @satisfies DES-055 DES-056 DES-057 DES-063 REQ-080 REQ-081
         """
         root = self.skills_dir(home)
         count = 0
         for source in sources:
-            sync_skill_tree(source, root / source.name)
+            sync_skill_tree(source, root / source.name, debug_overlay=debug_overlay)
             count += 1
         return count
 

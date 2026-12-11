@@ -5,7 +5,7 @@
          directories, invokes the configured CLI adapters, and aggregates
          per-CLI outcomes for installation and uninstallation. Rejects a
          non-canonical skill support layout through the catalog builder.
-@satisfies PRJ-009 PRJ-011 REQ-029 REQ-030 REQ-032 REQ-035 REQ-047 REQ-048 REQ-051 REQ-052 REQ-053 REQ-056 DES-055 DES-062 DES-064 DES-073
+@satisfies PRJ-009 PRJ-011 REQ-029 REQ-030 REQ-032 REQ-035 REQ-047 REQ-048 REQ-051 REQ-052 REQ-053 REQ-056 REQ-080 REQ-081 DES-055 DES-062 DES-064 DES-073
 """
 
 from __future__ import annotations
@@ -95,22 +95,26 @@ def install_target(
     catalog: dict[str, list[dict[str, str]]],
     resources_root: Path = RESOURCES_ROOT,
     home: Path | None = None,
+    debug_overlay: bool = False,
 ) -> InstallSummary:
     """
     @brief Install manifest skills for one CLI target.
     @details Resolves manifest skill directories and delegates skill-tree
-             synchronization to the adapter.
+             synchronization to the adapter, selecting the debug-overlay
+             installation mode.
     @param target {CliTarget} CLI adapter to install.
     @param catalog {dict[str, list[dict[str, str]]]} Manifest catalog.
     @param resources_root {Path} Resources root directory.
     @param home {Path | None} Optional home-directory override.
+    @param debug_overlay {bool} When `True`, append each packaged `DEBUG.md`
+            to the installed `SKILL.md`; when `False`, exclude `DEBUG.md`.
     @return {InstallSummary} Installed skill count and names.
     @throws {InstallError} When a manifest-listed source path is missing.
     @throws {OSError} When copying, pruning, or directory creation fails.
-    @satisfies REQ-029 DES-055 DES-056 DES-057 DES-062
+    @satisfies REQ-029 REQ-080 REQ-081 DES-055 DES-056 DES-057 DES-062
     """
     skills = _skill_directories(resources_root, catalog.get("skills", []))
-    skill_count = target.install_skills(skills, home)
+    skill_count = target.install_skills(skills, home, debug_overlay=debug_overlay)
     return InstallSummary(
         cli=target.name,
         skills=skill_count,
@@ -120,6 +124,7 @@ def install_target(
 
 def install_status_rows(
     home: Path | None = None,
+    debug_overlay: bool = False,
 ) -> tuple[list[tuple[str, str, str, str, str]], list[str]]:
     """
     @brief Install bundled resources for every enabled CLI and build outcome rows.
@@ -134,9 +139,11 @@ def install_status_rows(
              processing continues. A catalog build failure yields no rows and
              one `catalog:` diagnostic.
     @param home {Path | None} Optional home-directory override.
+    @param debug_overlay {bool} When `True`, install with the packaged
+            `DEBUG.md` appended to the installed `SKILL.md`.
     @return {tuple[list[tuple[str, str, str, str, str]], list[str]]} Outcome
             rows and failure diagnostics; both empty when no CLI is enabled.
-    @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 DES-064 DES-073
+    @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 REQ-080 REQ-081 DES-064 DES-073
     """
     enabled = load_config(home)["enabled"]
     if not enabled:
@@ -155,7 +162,7 @@ def install_status_rows(
             rows.extend(("Skill", skill, name, "yes", "FAILED") for skill in names)
             continue
         try:
-            install_target(target, catalog, home=home)
+            install_target(target, catalog, home=home, debug_overlay=debug_overlay)
             status = "OK"
         except (InstallError, OSError) as exc:
             errors.append(f"{target.name}: {exc}")

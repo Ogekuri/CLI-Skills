@@ -8,7 +8,7 @@
          before accepting its metadata. Single maintenance path guaranteeing
          each manifest description equals its source frontmatter `description`
          string (exact match).
-@satisfies DES-021 DES-022 DES-023 DES-024 DES-067 DES-068 DES-069 DES-070 DES-071 DES-072 DES-073
+@satisfies DES-021 DES-022 DES-023 DES-024 DES-067 DES-068 DES-069 DES-070 DES-071 DES-072 DES-073 DES-203 DES-204 DES-217
 """
 
 from __future__ import annotations
@@ -21,6 +21,12 @@ from pathlib import Path
 ## @details Setuptools maps `src/resources` to the `cli_skills/resources` distribution path, so the wheel installs no top-level `resources` package. @satisfies DES-020 DES-157
 RESOURCES_ROOT = Path(str(ires.files("cli_skills.resources")))
 MANIFEST_PATH = RESOURCES_ROOT / "manifest.json"
+## @brief Canonical name of the skill definition file at the skill root.
+## @satisfies DES-067
+SKILL_FILE = "SKILL.md"
+## @brief Canonical name of the debug overlay file at the skill root.
+## @details Packaged next to `SKILL.md`; appended to the installed `SKILL.md` only when installation runs with `--enable-skills-debug`, and never installed as a separate destination file. @satisfies DES-203 REQ-080 REQ-081
+DEBUG_FILE = "DEBUG.md"
 ## @brief Canonical skill support subdirectory names allowed at the skill root.
 ## @details Any other root directory or non-`SKILL.md` root file violates DES-067.
 SKILL_SUPPORT_DIRECTORIES = ("scripts", "references", "assets", "images")
@@ -42,21 +48,21 @@ class SkillLayoutError(ValueError):
 def validate_skill_layout(skill_dir: Path) -> None:
     """
     @brief Validate a bundled skill directory against the canonical support layout.
-    @details Accepts `SKILL.md` plus the canonical support subdirectories at the
-             skill root; accepts only `images` as a nested directory directly
-             under `references`. Non-canonical root files and directories are
-             rejected. Complexity O(E) where E is the number of root entries
-             plus direct `references` entries.
+    @details Accepts `SKILL.md` and `DEBUG.md` plus the canonical support
+             subdirectories at the skill root; accepts only `images` as a
+             nested directory directly under `references`. Non-canonical root
+             files and directories are rejected. Complexity O(E) where E is
+             the number of root entries plus direct `references` entries.
     @param skill_dir {Path} Packaged skill directory containing `SKILL.md`.
     @return {None}
     @throws {SkillLayoutError} When a root entry or a nested `references`
             directory violates DES-067 through DES-072.
-    @satisfies DES-067 DES-068 DES-069 DES-070 DES-071 DES-072 DES-073
+    @satisfies DES-067 DES-068 DES-069 DES-070 DES-071 DES-072 DES-073 DES-203
     @pre `skill_dir` MUST be an existing directory.
     @post The directory layout is canonical or an exception is raised.
     """
     for entry in sorted(skill_dir.iterdir()):
-        if entry.name == "SKILL.md" and entry.is_file():
+        if entry.name in (SKILL_FILE, DEBUG_FILE) and entry.is_file():
             continue
         if entry.is_dir() and entry.name in SKILL_SUPPORT_DIRECTORIES:
             continue
@@ -66,6 +72,29 @@ def validate_skill_layout(skill_dir: Path) -> None:
         for entry in sorted(references.iterdir()):
             if entry.is_dir() and entry.name not in REFERENCE_SUPPORT_DIRECTORIES:
                 raise SkillLayoutError(f"Invalid references entry: {entry}")
+
+
+def debug_overlay_bytes(skill_dir: Path) -> bytes:
+    """
+    @brief Build the canonical debug-appended `SKILL.md` bytes for one skill.
+    @details Single combine algorithm shared by installation and
+             installation-status comparison: the packaged `SKILL.md` bytes,
+             normalized to end with exactly one newline, followed by one
+             blank line and the packaged `DEBUG.md` bytes verbatim. The
+             overlay is additive and never alters the operative skill text.
+    @param skill_dir {Path} Packaged skill directory holding `SKILL.md` and
+            `DEBUG.md`.
+    @return {bytes} Debug-appended `SKILL.md` content.
+    @throws {OSError} When `SKILL.md` or `DEBUG.md` cannot be read.
+    @satisfies DES-217 REQ-081 REQ-082
+    @pre `skill_dir` MUST contain the `SKILL.md` and `DEBUG.md` root files.
+    @post The returned bytes are deterministic for identical packaged files.
+    """
+    skill = (skill_dir / SKILL_FILE).read_bytes()
+    overlay = (skill_dir / DEBUG_FILE).read_bytes()
+    if not skill.endswith(b"\n"):
+        skill += b"\n"
+    return skill + b"\n" + overlay
 
 
 def _parse_frontmatter(text: str) -> dict[str, str]:

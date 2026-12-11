@@ -28,6 +28,8 @@ Assumptions:
 - Cache field names, human-readable timestamp format, version comparison rules, command-specific help content, and exit codes are unspecified and may be selected during implementation.
 - Supported CLI names are `antigravity`, `claude`, `codex`, `copilot`, `opencode`, `openclaw`, and `pi`; prompt installation is out of scope.
 - The enabled-CLI configuration file is `$HOME/.config/cli-skills/config.json`.
+- Every bundled skill packages a `DEBUG.md` overlay file at its skill root; skills without debug instructions ship an empty `DEBUG.md` placeholder.
+- The `eatspot-discovery` skill content is specified exclusively by its packaged `SKILL.md` operative instructions and its `DEBUG.md` debug overlay.
 
 ## 2. Project Requirements
 
@@ -104,7 +106,7 @@ Assumptions:
 - **DES-064**: MUST continue installation for remaining enabled CLIs after an adapter installation failure.
 - **DES-065**: MUST implement the `show` report in a dedicated `src/cli_skills/show.py` module exposing table rendering and a home-directory override.
 - **DES-066**: MUST render every `show` table with rounded box-drawing borders `╭ ╮ ╰ ╯`, connectors `─ │ ┬ ┴`, the double-line header separator `╞ ═ ╪ ╡`, and word-wrapped cell content.
-- **DES-067**: MUST organize every skill support file under exactly one canonical subdirectory of the skill directory: `scripts`, `references`, `assets`, or `images`.
+- **DES-067**: MUST organize every skill support file under exactly one canonical subdirectory: `scripts`, `references`, `assets`, or `images`, and MUST allow only `SKILL.md` and `DEBUG.md` as skill-root files.
 - **DES-068**: MUST place shell and Python scripts for a skill under its `scripts` subdirectory.
 - **DES-069**: MUST place Markdown support files for a skill under its `references` subdirectory.
 - **DES-070**: MUST place images referenced by Markdown files under `references/images` within the skill directory.
@@ -215,12 +217,28 @@ Assumptions:
 - **DES-200**: MUST render the `install` summary table titled `Installation Status` with columns `Type`, `Name`, `CLI`, `Enabled`, and `Installed`.
 - **DES-201**: MUST run `cli-usereq static-check --prj-base <repository root> >/dev/null` as a dedicated static source-check phase placed after the preflight phase and before the first build phase of `scripts/pre-release-check.sh`.
 - **DES-202**: MUST validate the `cli-usereq` executable in PATH before the static source-check phase and MUST exit with code 1 naming it when missing.
+- **DES-203**: MUST package every bundled skill with a `DEBUG.md` file at its skill root holding that skill's debug instructions overlay.
+- **DES-204**: MUST leave the `DEBUG.md` placeholder empty for bundled skills that declare no debug instructions.
+- **DES-205**: MUST make `eatspot-discovery` route every Google Maps data operation through exactly one of the 18 `mcp-google-api` MCP server tools declared in its tool coverage map.
+- **DES-206**: MUST make `eatspot-discovery` treat values as API-verified only when returned by executed authenticated tool calls and MUST forbid fabricated, simulated, or reconstructed data presented as API-verified.
+- **DES-207**: MUST make `eatspot-discovery` operate in `API_VERIFIED` mode only after an executed tool call, otherwise in `MCP_SERVER_UNAVAILABLE` mode, without fallback data sources.
+- **DES-208**: MUST make `eatspot-discovery` derive the cumulative `priceLevels` filter from the budget: 10-29 EUR inexpensive, 30-49 EUR moderate, 50-69 EUR expensive, 70 EUR or more very expensive.
+- **DES-209**: MUST make `eatspot-discovery` assign quality grades A through E from rating and review-count thresholds A 4.5/500, B 4.5/300, C 4.3/300, D 4.3/100, E 4.1/100.
+- **DES-210**: MUST make `eatspot-discovery` classify venue categories exclusively from `primary_type` and `types`, keeping raw values distinct from interpreted categories.
+- **DES-211**: MUST make `eatspot-discovery` verify opening hours against the meal windows breakfast 07:00-11:00, lunch 12:00-15:00, and dinner 19:00-23:00.
+- **DES-212**: MUST make `eatspot-discovery` enforce maximum distances of 3 km on foot, 10 km nearby by vehicle, and 20 km extended area, overridden only by an explicitly requested distance.
+- **DES-213**: MUST make `eatspot-discovery` search grades A through E progressively with new queries per grade, stopping at five fully validated results, deduplicating by `place_id`.
+- **DES-214**: MUST make `eatspot-discovery` preserve raw Places API payloads unmodified and store interpreted values in separately marked fields.
+- **DES-215**: MUST make `eatspot-discovery` emit search summary, validated venues, and notes sections, publishing only fully validated results.
+- **DES-216**: MUST make `eatspot-discovery` define debug output exclusively through the DEBUG overlay appended at install time, emitting no debug section when the overlay is absent.
+- **DES-217**: MUST provide one canonical algorithm building the debug-appended `SKILL.md` content shared by installation and installation-status comparison.
 
-Canonical skill support layout; support subdirectories are optional and `SKILL.md` is the only file at the skill root:
+Canonical skill support layout; support subdirectories are optional and `SKILL.md` plus `DEBUG.md` are the only files at the skill root:
 
 ```text
 <skill-name>/
 ├── SKILL.md
+├── DEBUG.md
 ├── scripts/
 │   └── <script-name>.sh
 ├── references/
@@ -303,6 +321,11 @@ Canonical skill support layout; support subdirectories are optional and `SKILL.m
 - **REQ-069**: MUST print the manual upgrade command including the selected `--force` options for `--upgrade --force` on non-Linux operating systems.
 - **REQ-070**: MUST left-justify the `Current Installed`, `Latest @ PyPI`, and `Latest @ GitHub` labels to a common width followed by `: ` so colons and version values align vertically.
 - **REQ-071**: MUST print a `Latest @ PyPI : unavailable (<reason>)` line for `--ver` and `--version` when the PyPI latest-version request fails, with `<reason>` identifying the actual error.
+- **REQ-078**: MUST accept `--enable-skills-debug` only as an option following the `install` command.
+- **REQ-079**: MUST treat `--enable-skills-debug` outside the `install` command as an unknown command with exit code 2.
+- **REQ-080**: MUST exclude packaged `DEBUG.md` files from installed skill directories when `install` runs without `--enable-skills-debug`.
+- **REQ-081**: MUST append the packaged `DEBUG.md` content to the installed `SKILL.md`, writing no separate destination `DEBUG.md`, when `install` runs with `--enable-skills-debug`.
+- **REQ-082**: MUST report installation status `OK` when the installed `SKILL.md` matches the packaged `SKILL.md` or its debug-appended variant.
 
 Full help template: substitute the installed version for `x.y.z`; retain all other text and spacing.
 
@@ -321,7 +344,7 @@ Management Commands:
 Installation Commands:
   enable <cli name>  - Enable skill installation for a supported CLI.
   disable <cli name> - Disable skill installation for a supported CLI.
-  install            - Install skills for every enabled CLI.
+  install            - Install skills for every enabled CLI; with --enable-skills-debug, append packaged DEBUG.md overlays to the installed SKILL.md.
   uninstall          - Remove installed skills for every enabled CLI.
 
 Reporting Commands:
