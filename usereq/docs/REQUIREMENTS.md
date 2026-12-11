@@ -80,8 +80,11 @@ Assumptions:
 - **DES-015**: MUST write and optimize every skill for LLM agents following the guidance in `src/resources/skills/prompt-skill-architect/SKILL.md`.
 - **DES-016**: MUST load `src/resources/skills/prompt-skill-architect/SKILL.md` into context before creating, verifying, or modifying any skill.
 - **DES-017**: MUST represent each skill as a directory containing a `SKILL.md` file and related files.
-- **DES-018**: MUST begin every `SKILL.md` with YAML frontmatter declaring the skill `name`.
-- **DES-019**: MUST declare a `description` in every `SKILL.md` frontmatter stating the skill capability and an unambiguous use trigger.
+- **DES-018**: MUST begin every `SKILL.md` with YAML frontmatter declaring a double-quoted `name` tag matching the skill name.
+- **DES-019**: MUST declare a double-quoted `description` tag in every `SKILL.md` frontmatter with LLM-oriented agentic wording stating capability and use triggers.
+- **DES-218**: MUST declare a double-quoted `argument-hint` tag in every `SKILL.md` frontmatter providing a concise human-readable description of the skill function.
+- **DES-219**: MUST declare a double-quoted `version` tag in every `SKILL.md` frontmatter formatted as `x.y.z` and matching the current `cli-skills` package version.
+- **DES-220**: MUST declare a folded multi-line `usage: >` tag in every `SKILL.md` frontmatter describing skill invocation and usage in LLM-oriented agentic language.
 - **DES-020**: MUST include the `src/resources` directory tree in the `cli-skills` distribution package as the `cli_skills/resources` package path, without a top-level `resources` package.
 - **DES-021**: MUST maintain a JSON manifest file under `src/resources` listing every skill in the `src/resources` folders and subfolders.
 - **DES-022**: MUST record for each manifest entry the file path relative to `src/resources`.
@@ -232,6 +235,10 @@ Assumptions:
 - **DES-215**: MUST make `eatspot-discovery` emit search summary, validated venues, and notes sections, publishing only fully validated results.
 - **DES-216**: MUST make `eatspot-discovery` define debug output exclusively through the DEBUG overlay appended at install time, emitting no debug section when the overlay is absent.
 - **DES-217**: MUST provide one canonical algorithm building the debug-appended `SKILL.md` content shared by installation and installation-status comparison.
+- **DES-221**: MUST parse YAML frontmatter in `src/cli_skills/catalog.py` supporting double-quoted scalars and folded multi-line `usage: >` blocks without treating indented block lines as keys.
+- **DES-222**: MUST reject any bundled skill whose `SKILL.md` frontmatter omits `name`, `description`, `argument-hint`, `version`, or `usage`, or carries a non-semver `version`, during catalog generation.
+- **DES-223**: MUST configure a `ver_rules` entry in `.galias.conf` targeting `src/resources/skills/**/SKILL.md` to detect and update only the YAML frontmatter `version` tag during releases.
+- **DES-224**: MUST verify bundled skill YAML frontmatter tags, package-version synchronization, and `.galias.conf` `ver_rules` frontmatter version matching through unit tests.
 
 Canonical skill support layout; support subdirectories are optional and `SKILL.md` plus `DEBUG.md` are the only files at the skill root:
 

@@ -42,52 +42,72 @@ from .core import main
 
 ---
 
-# catalog.py | Python | 196L | 13 symbols | 4 imports | 18 comments
+# catalog.py | Python | 376L | 21 symbols | 5 imports | 29 comments
 > Path: `src/cli_skills/catalog.py`
 - @brief Generate the skills manifest for `src/resources`.
 - @details Deterministic generator for `src/resources/manifest.json`. Recursively
-scans `src/resources/skills` for `SKILL.md` files, extracts frontmatter
-`name` and `description`, and emits entries sorted by relative path.
-Validates every skill directory against the canonical support layout
-before accepting its metadata. Single maintenance path guaranteeing
-each manifest description equals its source frontmatter `description`
+scans `src/resources/skills` for `SKILL.md` files, validates each
+skill directory against the canonical support layout, parses YAML
+frontmatter including double-quoted scalars and folded multi-line
+blocks, validates all required frontmatter tags (`name`,
+`description`, `argument-hint`, `version`, `usage`), and emits entries
+sorted by relative path. Single maintenance path guaranteeing each
+manifest description equals its source frontmatter `description`
 string (exact match).
-- @satisfies DES-021 DES-022 DES-023 DES-024 DES-067 DES-068 DES-069 DES-070 DES-071 DES-072 DES-073 DES-203 DES-204 DES-217
+- @satisfies DES-018 DES-019 DES-021 DES-022 DES-023 DES-024 DES-067 DES-068 DES-069 DES-070 DES-071 DES-072 DES-073 DES-203 DES-204 DES-217 DES-218 DES-219 DES-220 DES-221 DES-222
 
 ## Imports
 ```
 from __future__ import annotations
 import importlib.resources as ires
 import json
+import re
 from pathlib import Path
 ```
 
 ## Definitions
 
-- var `RESOURCES_ROOT = Path(str(ires.files("cli_skills.resources")))` (L22)
+- var `RESOURCES_ROOT = Path(str(ires.files("cli_skills.resources")))` (L25)
 - @brief Bundled resources root resolved through the `cli_skills.resources` package.
 - @details Setuptools maps `src/resources` to the `cli_skills/resources` distribution path, so the wheel installs no top-level `resources` package.
 - @satisfies DES-020 DES-157
-- var `MANIFEST_PATH = RESOURCES_ROOT / "manifest.json"` (L23)
-- var `SKILL_FILE = "SKILL.md"` (L26)
+- var `MANIFEST_PATH = RESOURCES_ROOT / "manifest.json"` (L26)
+- var `SKILL_FILE = "SKILL.md"` (L29)
 - @brief Canonical name of the skill definition file at the skill root.
 - @satisfies DES-067
-- var `DEBUG_FILE = "DEBUG.md"` (L29)
+- var `DEBUG_FILE = "DEBUG.md"` (L32)
 - @brief Canonical name of the debug overlay file at the skill root.
 - @details Packaged next to `SKILL.md`; appended to the installed `SKILL.md` only when installation runs with `--enable-skills-debug`, and never installed as a separate destination file.
 - @satisfies DES-203 REQ-080 REQ-081
-- var `SKILL_SUPPORT_DIRECTORIES = ("scripts", "references", "assets", "images")` (L32)
+- var `SKILL_SUPPORT_DIRECTORIES = ("scripts", "references", "assets", "images")` (L35)
 - @brief Canonical skill support subdirectory names allowed at the skill root.
 - @details Any other root directory or non-`SKILL.md` root file violates DES-067.
-- var `REFERENCE_SUPPORT_DIRECTORIES = ("images",)` (L35)
+- var `REFERENCE_SUPPORT_DIRECTORIES = ("images",)` (L38)
 - @brief Canonical nested subdirectory names allowed directly under `references`.
 - @details Any other nested directory under `references` violates DES-069 and DES-070.
-### class `class SkillLayoutError(ValueError)` : ValueError (L38-47)
+- var `REQUIRED_FRONTMATTER_KEYS = (` (L41)
+- @brief Mandatory YAML frontmatter tag names required in every bundled `SKILL.md`.
+- @details Enforced during catalog generation by `validate_skill_frontmatter`.
+- @satisfies DES-018 DES-019 DES-218 DES-219 DES-220 DES-222
+- var `BLOCK_SCALAR_INDICATORS = frozenset({">", ">-", ">+", "|", "|-", "|+"})` (L50)
+- @brief Supported YAML block-scalar header indicators handled by `_parse_frontmatter`.
+- @details Covers folded (`>`, `>-`, `>+`) and literal (`|`, `|-`, `|+`) multi-line scalar blocks.
+- @satisfies DES-221
+- var `SEMVER_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")` (L53)
+- @brief Semantic version pattern `x.y.z` required for the frontmatter `version` tag.
+- @details Matches three dot-separated decimal integers without prefixes or suffixes.
+- @satisfies DES-219 DES-222
+### class `class SkillLayoutError(ValueError)` : ValueError (L56-65)
 - @brief Signal a bundled skill layout that violates the canonical support layout.
 - @details Raised by `validate_skill_layout` when a skill root contains an entry outside the canonical support subdirectories or when `references` contains a non-canonical subdirectory.
 - @satisfies DES-073
 
-### fn `def validate_skill_layout(skill_dir: Path) -> None` (L48-76)
+### class `class SkillFrontmatterError(ValueError)` : ValueError (L66-76)
+- @brief Signal a bundled skill `SKILL.md` frontmatter contract violation.
+- @details Raised by `validate_skill_frontmatter` when a skill omits any mandatory frontmatter tag (`name`, `description`, `argument-hint`, `version`, `usage`), leaves a mandatory tag blank, or declares a `version` outside the `x.y.z` semantic version syntax.
+- @satisfies DES-018 DES-019 DES-218 DES-219 DES-220 DES-222
+
+### fn `def validate_skill_layout(skill_dir: Path) -> None` (L77-105)
 - @brief Validate a bundled skill directory against the canonical support layout.
 - @details Accepts `SKILL.md` and `DEBUG.md` plus the canonical support subdirectories at the skill root; accepts only `images` as a nested directory directly under `references`. Non-canonical root files and directories are rejected. Complexity O(E) where E is the number of root entries plus direct `references` entries.
 - @param skill_dir {Path} Packaged skill directory containing `SKILL.md`.
@@ -97,7 +117,7 @@ from pathlib import Path
 - @pre `skill_dir` MUST be an existing directory.
 - @post The directory layout is canonical or an exception is raised.
 
-### fn `def debug_overlay_bytes(skill_dir: Path) -> bytes` (L77-99)
+### fn `def debug_overlay_bytes(skill_dir: Path) -> bytes` (L106-128)
 - @brief Build the canonical debug-appended `SKILL.md` bytes for one skill.
 - @details Single combine algorithm shared by installation and installation-status comparison: the packaged `SKILL.md` bytes, normalized to end with exactly one newline, followed by one blank line and the packaged `DEBUG.md` bytes verbatim. The overlay is additive and never alters the operative skill text.
 - @param skill_dir {Path} Packaged skill directory holding `SKILL.md` and `DEBUG.md`.
@@ -107,50 +127,93 @@ from pathlib import Path
 - @pre `skill_dir` MUST contain the `SKILL.md` and `DEBUG.md` root files.
 - @post The returned bytes are deterministic for identical packaged files.
 
-### fn `def _parse_frontmatter(text: str) -> dict[str, str]` `priv` (L100-132)
-- @brief Parse `name` and `description` from a YAML frontmatter block.
-- @details Reads key/value lines up to the closing `---` delimiter, strips surrounding YAML quotes from scalar values, and returns only the `name` and `description` keys when present.
-- @param text {str} Raw file text (UTF-8).
-- @return {Dict[str, str]} Frontmatter `name`/`description` mapping; empty when the block or keys are absent.
-- @pre `text` must be a non-empty string.
+### fn `def _unquote_yaml_scalar(raw: str) -> str` `priv` (L129-151)
+- @brief Decode a single-line YAML scalar value into plain text.
+- @details Decodes double-quoted scalars with JSON escape semantics (falling back to quote stripping on non-JSON escape sequences), decodes single-quoted scalars by unescaping doubled single quotes, and returns unquoted scalars unchanged. Complexity O(N) for scalar length N.
+- @param raw {str} Trimmed raw scalar token from a frontmatter line.
+- @return {str} Unquoted scalar text.
+- @satisfies DES-221
 
-### fn `def _discover_skills(root: Path) -> list[Path]` `priv` (L133-145)
+### fn `def _decode_block_scalar(block_lines: list[str], indicator: str) -> str` `priv` (L152-190)
+- @brief Decode indented YAML block-scalar lines into normalized text.
+- @details Computes the minimum leading-space indentation across non-blank lines and strips that common prefix. Applies YAML block-scalar chomping: the clip default keeps one trailing newline, `-` strips every trailing newline, and `+` keeps every trailing blank line as a newline. Lines are joined with newlines for literal (`|`) indicators. For folded (`>`) indicators consecutive content lines at the block indentation are joined with single spaces, a run of N blank lines between content lines becomes N newlines, and lines indented deeper than the block indentation keep their own line breaks verbatim. Complexity O(N) over total block characters.
+- @param block_lines {list[str]} Raw indented and blank lines belonging to the block scalar.
+- @param indicator {str} YAML block-scalar header indicator (`>`, `>-`, `>+`, `|`, `|-`, `|+`).
+- @return {str} Decoded multi-line or folded scalar string with the chomped trailing newline; empty string when no non-blank line is present.
+- @satisfies DES-220 DES-221
+
+### fn `def _fold_block(content: list[str]) -> str` `priv` (L191-228)
+- @brief Fold dedented block-scalar content lines per YAML folded style.
+- @details Emits content lines in order. A run of N blank lines before a content line contributes N newline characters instead of a space; when that run follows content and the next content line is indented deeper than the block indentation, or follows such a line, one additional newline preserves its own line break; the first content line is emitted verbatim; any other adjacent content line is joined with one space. Complexity O(N) over the total characters of `content`.
+- @param content {list[str]} Dedented, non-trailing-blank-free block lines; may contain interior blank lines.
+- @return {str} Folded block text without the chomped trailing newline.
+- @satisfies DES-220 DES-221
+
+### fn `def _parse_frontmatter(text: str) -> dict[str, str]` `priv` (L229-279)
+- @brief Parse top-level key/value fields from a YAML frontmatter block.
+- @details Scans lines between the opening and closing `---` delimiters. Ignores blank lines, comment lines, and stray indented lines so indented block content is never misinterpreted as frontmatter keys. Decodes single-line quoted or plain scalars via `_unquote_yaml_scalar` and multi-line folded or literal blocks via `_decode_block_scalar`. Complexity O(L) for L frontmatter lines.
+- @param text {str} Raw file text (UTF-8).
+- @return {dict[str, str]} Top-level frontmatter key-to-string mapping; empty when opening or closing `---` delimiters are absent.
+- @satisfies DES-018 DES-019 DES-218 DES-219 DES-220 DES-221
+- @pre `text` MUST be a string.
+
+### fn `def validate_skill_frontmatter(skill_path: Path, meta: dict[str, str]) -> None` (L280-311)
+- @brief Validate parsed frontmatter metadata for one bundled `SKILL.md`.
+- @details Verifies that every tag in `REQUIRED_FRONTMATTER_KEYS` is present and non-empty after whitespace stripping, and that `version` matches the semantic version pattern `x.y.z`. Complexity O(K) for K required keys.
+- @param skill_path {Path} Path of the `SKILL.md` file being validated.
+- @param meta {dict[str, str]} Parsed frontmatter key/value mapping from `_parse_frontmatter`.
+- @return {None}
+- @throws {SkillFrontmatterError} When any mandatory tag is missing or empty, or when `version` does not match `x.y.z`.
+- @satisfies DES-018 DES-019 DES-218 DES-219 DES-220 DES-222
+- @pre `meta` MUST be the mapping returned by `_parse_frontmatter`.
+- @post All required frontmatter tags are present and syntactically valid, or `SkillFrontmatterError` is raised.
+
+### fn `def _discover_skills(root: Path) -> list[Path]` `priv` (L312-324)
 - @brief Discover `SKILL.md` files under `root/skills`.
 - @details Recursively collects every file named `SKILL.md`, sorted by path.
 - @param root {Path} Resources root directory.
 - @return {List[Path]} Sorted `SKILL.md` file paths.
 
-### fn `def build_catalog(` (L146-147)
+### fn `def build_catalog(` (L325-326)
 
-### fn `def write_catalog(` (L177-179)
+### fn `def write_catalog(` (L357-359)
 - @brief Build the skills catalog dictionary.
-- @details Validates each skill directory layout, then scans the skills
-directory, extracts frontmatter metadata, and emits entries
-sorted by relative path. Entries missing `name` or `description`
-are omitted.
+- @details Validates each skill directory layout and YAML frontmatter
+contract, extracts frontmatter metadata, and emits entries sorted
+by relative path. Complexity O(S * L) for S skills of L lines.
 - @param resources_root {Path} Resources root directory to scan.
 - @return {Dict[str, List[Dict[str, str]]]} Catalog with a `skills` list;
 each entry contains `file`, `name`, `description`.
 - @throws {SkillLayoutError} When a discovered skill directory violates the
 canonical support layout.
-- @satisfies DES-021 DES-022 DES-023 DES-024 DES-067 DES-068 DES-069 DES-070 DES-071 DES-072 DES-073
+- @throws {SkillFrontmatterError} When a discovered `SKILL.md` omits any
+mandatory frontmatter tag or declares a non-semver `version`.
+- @satisfies DES-018 DES-019 DES-021 DES-022 DES-023 DES-024 DES-067 DES-068 DES-069 DES-070 DES-071 DES-072 DES-073 DES-218 DES-219 DES-220 DES-221 DES-222
 
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`RESOURCES_ROOT`|var|pub|22||
-|`MANIFEST_PATH`|var|pub|23||
-|`SKILL_FILE`|var|pub|26||
-|`DEBUG_FILE`|var|pub|29||
-|`SKILL_SUPPORT_DIRECTORIES`|var|pub|32||
-|`REFERENCE_SUPPORT_DIRECTORIES`|var|pub|35||
-|`SkillLayoutError`|class|pub|38-47|class SkillLayoutError(ValueError)|
-|`validate_skill_layout`|fn|pub|48-76|def validate_skill_layout(skill_dir: Path) -> None|
-|`debug_overlay_bytes`|fn|pub|77-99|def debug_overlay_bytes(skill_dir: Path) -> bytes|
-|`_parse_frontmatter`|fn|priv|100-132|def _parse_frontmatter(text: str) -> dict[str, str]|
-|`_discover_skills`|fn|priv|133-145|def _discover_skills(root: Path) -> list[Path]|
-|`build_catalog`|fn|pub|146-147|def build_catalog(|
-|`write_catalog`|fn|pub|177-179|def write_catalog(|
+|`RESOURCES_ROOT`|var|pub|25||
+|`MANIFEST_PATH`|var|pub|26||
+|`SKILL_FILE`|var|pub|29||
+|`DEBUG_FILE`|var|pub|32||
+|`SKILL_SUPPORT_DIRECTORIES`|var|pub|35||
+|`REFERENCE_SUPPORT_DIRECTORIES`|var|pub|38||
+|`REQUIRED_FRONTMATTER_KEYS`|var|pub|41||
+|`BLOCK_SCALAR_INDICATORS`|var|pub|50||
+|`SEMVER_PATTERN`|var|pub|53||
+|`SkillLayoutError`|class|pub|56-65|class SkillLayoutError(ValueError)|
+|`SkillFrontmatterError`|class|pub|66-76|class SkillFrontmatterError(ValueError)|
+|`validate_skill_layout`|fn|pub|77-105|def validate_skill_layout(skill_dir: Path) -> None|
+|`debug_overlay_bytes`|fn|pub|106-128|def debug_overlay_bytes(skill_dir: Path) -> bytes|
+|`_unquote_yaml_scalar`|fn|priv|129-151|def _unquote_yaml_scalar(raw: str) -> str|
+|`_decode_block_scalar`|fn|priv|152-190|def _decode_block_scalar(block_lines: list[str], indicato...|
+|`_fold_block`|fn|priv|191-228|def _fold_block(content: list[str]) -> str|
+|`_parse_frontmatter`|fn|priv|229-279|def _parse_frontmatter(text: str) -> dict[str, str]|
+|`validate_skill_frontmatter`|fn|pub|280-311|def validate_skill_frontmatter(skill_path: Path, meta: di...|
+|`_discover_skills`|fn|priv|312-324|def _discover_skills(root: Path) -> list[Path]|
+|`build_catalog`|fn|pub|325-326|def build_catalog(|
+|`write_catalog`|fn|pub|357-359|def write_catalog(|
 
 
 ---
@@ -786,14 +849,15 @@ documented order.
 
 ---
 
-# installer.py | Python | 234L | 8 symbols | 7 imports | 14 comments
+# installer.py | Python | 240L | 8 symbols | 7 imports | 14 comments
 > Path: `src/cli_skills/installer.py`
 - @brief Orchestrate skill installation for enabled CLI targets.
 - @details Builds the bundled resource catalog, resolves manifest skill
 directories, invokes the configured CLI adapters, and aggregates
 per-CLI outcomes for installation and uninstallation. Rejects a
-non-canonical skill support layout through the catalog builder.
-- @satisfies PRJ-009 PRJ-011 REQ-029 REQ-030 REQ-032 REQ-035 REQ-047 REQ-048 REQ-051 REQ-052 REQ-053 REQ-056 REQ-080 REQ-081 DES-055 DES-062 DES-064 DES-073
+non-canonical skill support layout or invalid skill frontmatter
+through the catalog builder.
+- @satisfies PRJ-009 PRJ-011 REQ-029 REQ-030 REQ-032 REQ-035 REQ-047 REQ-048 REQ-051 REQ-052 REQ-053 REQ-056 REQ-080 REQ-081 DES-055 DES-062 DES-064 DES-073 DES-222
 
 ## Imports
 ```
@@ -801,31 +865,31 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from .catalog import RESOURCES_ROOT, SkillLayoutError, build_catalog
+from .catalog import (
 from .settings import load_config
 from .targets import CliTarget, resolve_target
 ```
 
 ## Definitions
 
-### class `class InstallError(RuntimeError)` : RuntimeError (L22-30)
+### class `class InstallError(RuntimeError)` : RuntimeError (L28-36)
 - @brief Signal a manifest or packaged-resource installation failure.
 - @details Raised when a manifest-listed source path is missing, duplicated, or otherwise not installable.
 - @satisfies REQ-035
 
-### class `class InstallSummary` `@dataclass(frozen=True)` (L32-47)
+### class `class InstallSummary` `@dataclass(frozen=True)` (L38-53)
 - @brief Summarize one CLI installation result.
 - @details Carries the canonical CLI name, installed skill count, and sorted installed skill directory names returned by `install_target`.
 - @satisfies REQ-029
 
-### class `class UninstallSummary` `@dataclass(frozen=True)` (L49-62)
+### class `class UninstallSummary` `@dataclass(frozen=True)` (L55-68)
 - @brief Summarize one CLI uninstallation result.
 - @details Carries the canonical CLI name and processed manifest skill directory count. Missing destinations count as removed.
 - @satisfies REQ-054
 
-### fn `def _skill_directories(` `priv` (L63-65)
+### fn `def _skill_directories(` `priv` (L69-71)
 
-### fn `def install_target(` (L93-98)
+### fn `def install_target(` (L99-104)
 - @brief Resolve manifest skill entries to packaged skill directories.
 - @details Validates each entry file path, deduplicates by directory name, and
 returns directories sorted by name.
@@ -836,7 +900,7 @@ returns directories sorted by name.
 missing.
 - @satisfies DES-055 DES-062 REQ-035
 
-### fn `def install_status_rows(` (L125-127)
+### fn `def install_status_rows(` (L131-133)
 - @brief Install manifest skills for one CLI target.
 - @details Resolves manifest skill directories and delegates skill-tree
 synchronization to the adapter, selecting the debug-overlay
@@ -852,7 +916,7 @@ to the installed `SKILL.md`; when `False`, exclude `DEBUG.md`.
 - @throws {OSError} When copying, pruning, or directory creation fails.
 - @satisfies REQ-029 REQ-080 REQ-081 DES-055 DES-056 DES-057 DES-062
 
-### fn `def uninstall_target(` (L174-178)
+### fn `def uninstall_target(` (L180-184)
 - @brief Install bundled resources for every enabled CLI and build outcome rows.
 - @details Loads user configuration and builds the resource catalog once.
 Installs every manifest skill into each enabled CLI and emits one
@@ -869,9 +933,9 @@ one `catalog:` diagnostic.
 `DEBUG.md` appended to the installed `SKILL.md`.
 - @return {tuple[list[tuple[str, str, str, str, str]], list[str]]} Outcome
 rows and failure diagnostics; both empty when no CLI is enabled.
-- @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 REQ-080 REQ-081 DES-064 DES-073
+- @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 REQ-080 REQ-081 DES-064 DES-073 DES-222
 
-### fn `def uninstall_enabled(` (L203-204)
+### fn `def uninstall_enabled(` (L209-210)
 - @brief Remove manifest skills for one CLI target.
 - @details Resolves manifest skill directory names and delegates deletion to
 the adapter removal method. Missing destinations count as removed.
@@ -888,14 +952,14 @@ Destination entries outside manifest skill names are preserved.
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`InstallError`|class|pub|22-30|class InstallError(RuntimeError)|
-|`InstallSummary`|class|pub|32-47|class InstallSummary|
-|`UninstallSummary`|class|pub|49-62|class UninstallSummary|
-|`_skill_directories`|fn|priv|63-65|def _skill_directories(|
-|`install_target`|fn|pub|93-98|def install_target(|
-|`install_status_rows`|fn|pub|125-127|def install_status_rows(|
-|`uninstall_target`|fn|pub|174-178|def uninstall_target(|
-|`uninstall_enabled`|fn|pub|203-204|def uninstall_enabled(|
+|`InstallError`|class|pub|28-36|class InstallError(RuntimeError)|
+|`InstallSummary`|class|pub|38-53|class InstallSummary|
+|`UninstallSummary`|class|pub|55-68|class UninstallSummary|
+|`_skill_directories`|fn|priv|69-71|def _skill_directories(|
+|`install_target`|fn|pub|99-104|def install_target(|
+|`install_status_rows`|fn|pub|131-133|def install_status_rows(|
+|`uninstall_target`|fn|pub|180-184|def uninstall_target(|
+|`uninstall_enabled`|fn|pub|209-210|def uninstall_enabled(|
 
 
 ---

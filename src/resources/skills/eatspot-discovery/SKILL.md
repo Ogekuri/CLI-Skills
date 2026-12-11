@@ -1,6 +1,20 @@
 ---
-name: eatspot-discovery
-description: Discover and validate bars, pastry shops, restaurants, cafes, and bakeries for breakfast, lunch, or dinner with budget, quality-grade, category, schedule, and distance constraints. Use when the user asks to find, compare, or validate food and beverage venues. All Google Maps data MUST come exclusively from the mcp-google-api MCP server's 18 tools; fabricated, simulated, or reconstructed data presented as API-verified is forbidden.
+name: "eatspot-discovery"
+description: "Discover and validate bars, pastry shops, restaurants, cafes, and bakeries for breakfast, lunch, or dinner with budget, quality-grade, category, schedule, and distance constraints. Use when the user asks to find, compare, or validate food and beverage venues. All Google Maps data MUST come exclusively from the mcp-google-api MCP server's 18 tools; fabricated, simulated, or reconstructed data presented as API-verified is forbidden."
+argument-hint: "Find and validate restaurants, cafes, bars, or bakeries by meal, location, budget, and distance"
+version: "0.12.2"
+usage: >
+  Trigger when the user requests discovery, comparison, or validation of food
+  and beverage venues (breakfast, lunch, or dinner) under location, budget,
+  rating, category, opening-hours, or distance constraints. Resolve location
+  centers and execute every Google Maps query exclusively through authenticated
+  mcp-google-api tools with includeRaw enabled, applying cumulative priceLevels
+  filters and progressive quality-grade searches (A through E) until five
+  fully validated venues are found. Verify rating, review count, price range,
+  primary_type, schedule, and radius constraints without modifying raw
+  payloads; switch to MCP_SERVER_UNAVAILABLE mode without fallback when tools
+  are unavailable, and emit Search summary, Validated venues, and Notes
+  sections.
 ---
 
 # EatSpot Discovery via mcp-google-api — Operative Instructions

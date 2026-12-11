@@ -4,8 +4,9 @@
 @details Builds the bundled resource catalog, resolves manifest skill
          directories, invokes the configured CLI adapters, and aggregates
          per-CLI outcomes for installation and uninstallation. Rejects a
-         non-canonical skill support layout through the catalog builder.
-@satisfies PRJ-009 PRJ-011 REQ-029 REQ-030 REQ-032 REQ-035 REQ-047 REQ-048 REQ-051 REQ-052 REQ-053 REQ-056 REQ-080 REQ-081 DES-055 DES-062 DES-064 DES-073
+         non-canonical skill support layout or invalid skill frontmatter
+         through the catalog builder.
+@satisfies PRJ-009 PRJ-011 REQ-029 REQ-030 REQ-032 REQ-035 REQ-047 REQ-048 REQ-051 REQ-052 REQ-053 REQ-056 REQ-080 REQ-081 DES-055 DES-062 DES-064 DES-073 DES-222
 """
 
 from __future__ import annotations
@@ -14,7 +15,12 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from .catalog import RESOURCES_ROOT, SkillLayoutError, build_catalog
+from .catalog import (
+    RESOURCES_ROOT,
+    SkillFrontmatterError,
+    SkillLayoutError,
+    build_catalog,
+)
 from .settings import load_config
 from .targets import CliTarget, resolve_target
 
@@ -143,14 +149,14 @@ def install_status_rows(
             `DEBUG.md` appended to the installed `SKILL.md`.
     @return {tuple[list[tuple[str, str, str, str, str]], list[str]]} Outcome
             rows and failure diagnostics; both empty when no CLI is enabled.
-    @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 REQ-080 REQ-081 DES-064 DES-073
+    @satisfies REQ-029 REQ-030 REQ-031 REQ-032 REQ-057 REQ-080 REQ-081 DES-064 DES-073 DES-222
     """
     enabled = load_config(home)["enabled"]
     if not enabled:
         return [], []
     try:
         catalog = build_catalog()
-    except (OSError, SkillLayoutError) as exc:
+    except (OSError, SkillLayoutError, SkillFrontmatterError) as exc:
         return [], [f"catalog: {exc}"]
     names = [entry.get("name", "") for entry in catalog.get("skills", [])]
     rows: list[tuple[str, str, str, str, str]] = []
@@ -211,14 +217,14 @@ def uninstall_enabled(
     @param home {Path | None} Optional home-directory override.
     @return {tuple[list[UninstallSummary], list[str]]} Uninstallation summaries
             and failure diagnostics; both empty when no CLI is enabled.
-    @satisfies REQ-047 REQ-053 REQ-056
+    @satisfies REQ-047 REQ-053 REQ-056 DES-222
     """
     enabled = load_config(home)["enabled"]
     if not enabled:
         return [], []
     try:
         catalog = build_catalog()
-    except (OSError, SkillLayoutError) as exc:
+    except (OSError, SkillLayoutError, SkillFrontmatterError) as exc:
         return [], [f"catalog: {exc}"]
     summaries: list[UninstallSummary] = []
     errors: list[str] = []
