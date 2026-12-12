@@ -1,6 +1,17 @@
 # Changelog
 
-## [0.12.2](https://github.com/Ogekuri/CLI-Skills/compare/v0.12.0..v0.12.2) - 2026-12-03
+## [0.13.0](https://github.com/Ogekuri/CLI-Skills/compare/v0.12.0..v0.13.0) - 2026-12-12
+### ⛰️  Features
+- add eatspot-discovery skill and --enable-skills-debug overlay install [useReq] *(install)*
+  Add bundled skill eatspot-discovery (SKILL.md + DEBUG.md overlay) and an
+  empty DEBUG.md placeholder for prompt-skill-architect; regenerate manifest.
+  Accept install --enable-skills-debug: append packaged DEBUG.md to the
+  installed SKILL.md; without the option DEBUG.md is excluded (REQ-078..081).
+  Report installation status OK for plain or debug-appended SKILL.md (REQ-082).; Allow DEBUG.md as canonical skill-root file (DES-067) and add the canonical
+  debug_overlay_bytes combine algorithm (DES-203, DES-204, DES-217).
+  Add eatspot-discovery operative requirements DES-205..DES-216; update
+  requirements, workflow, and references; add tests/test_install_debug.py.
+
 ### 🐛  Bug Fixes
 - isolate ruff cache and clear bandit findings [useReq] *(pre-release-check)*
   Redirect RUFF_CACHE_DIR into the temporary check directory so the
@@ -14,6 +25,12 @@
   Remove unused noqa directive in src/cli_skills/__init__.py (RUF100); Sort import blocks in __main__.py, core.py, tests/test_cli.py, tests/test_config_cli.py (I001); Use datetime.UTC alias in core.py _human (UP017, requires-python >= 3.11); Import Iterable/Sequence from collections.abc in installer, render, show, targets (UP035); Combine nested with statement in tests/test_config_cli.py (SIM117); Merge startswith calls into one tuple call in tests/test_gitignore_dist.py (PIE810); Verification: req-static-check all OK; uv run python -m unittest discover -s tests: 99 tests OK; Regenerate usereq/docs/REFERENCES.md; usereq/docs/WORKFLOW.md runtime model unchanged
 
 ### 🚜  Changes
+- require five YAML frontmatter tags on every bundled skill [useReq] *(catalog)*
+  Add mandatory double-quoted name, description, argument-hint, and version tags plus a folded usage: > block to both bundled SKILL.md files, with version set to the cli-skills package version.
+  Add a YAML-faithful frontmatter parser and a SkillFrontmatterError gate in src/cli_skills/catalog.py; install and uninstall report invalid frontmatter as a catalog error.
+  Add a .galias.conf ver_rules entry that detects and rewrites only the SKILL.md frontmatter version tag during releases.
+  Add tests/test_skill_frontmatter.py covering scalar and block decoding, mandatory tag validation, catalog rejection, version synchronization, and the version rule.
+  Update REQUIREMENTS.md (DES-018, DES-019, DES-218..DES-224), WORKFLOW.md, and REFERENCES.md.
 - add cli-usereq static source pre-flight check [useReq] *(pre-release-check)*
   Introduce the static-check phase running
   'cli-usereq static-check --prj-base <repo root> >/dev/null'
@@ -414,7 +431,7 @@
 - \[0.10.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.10.0
 - \[0.11.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.11.0
 - \[0.12.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.12.0
-- \[0.12.2\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.12.2
+- \[0.13.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.13.0
 
 [0.1.0]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.1.0..v0.2.0
@@ -428,4 +445,4 @@
 [0.10.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.9.0..v0.10.0
 [0.11.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.10.0..v0.11.0
 [0.12.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.11.0..v0.12.0
-[0.12.2]: https://github.com/Ogekuri/CLI-Skills/compare/v0.12.0..v0.12.2
+[0.13.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.12.0..v0.13.0
