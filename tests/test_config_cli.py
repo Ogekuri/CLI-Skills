@@ -356,10 +356,18 @@ class SchemaTests(unittest.TestCase):
     def test_default_configuration_matches_schema(self):
         """
         @brief Verify the on-disk default equals the schema defaults.
-        @expected_output `{"enabled": []}`.
-        @satisfies REQ-073 DES-108 DES-111
+        @expected_output Canonical default object with `enabled` and Pushover keys.
+        @satisfies REQ-073 DES-108 DES-111 DES-225
         """
-        self.assertEqual(schema.default_config(), {"enabled": []})
+        self.assertEqual(
+            schema.default_config(),
+            {
+                "enabled": [],
+                "pushover-token": "",
+                "pushover-user": "",
+                "pushover-priority": 0,
+            },
+        )
 
     def test_parse_path_accepts_canonical_paths(self):
         """
@@ -377,6 +385,9 @@ class SchemaTests(unittest.TestCase):
             "Global:enabled:append": schema.ENABLED_ITEM,
             "Global:enabled:+": schema.ENABLED_ITEM,
             "Global:enabled:insert:0": schema.ENABLED_ITEM,
+            "Global:pushover-token": schema.PUSHOVER_TOKEN,
+            "Global:pushover-user": schema.PUSHOVER_USER,
+            "Global:pushover-priority": schema.PUSHOVER_PRIORITY,
         }
         for text, expected in cases.items():
             with self.subTest(path=text):
@@ -407,10 +418,41 @@ class SchemaTests(unittest.TestCase):
     def test_validate_config_fills_declared_defaults(self):
         """
         @brief Verify a missing key is filled from the schema default.
-        @expected_output `{"enabled": []}`.
-        @satisfies REQ-073 DES-112
+        @expected_output Canonical default object with `enabled` and Pushover keys.
+        @satisfies REQ-073 DES-112 DES-225
         """
-        self.assertEqual(schema.validate_config({}), {"enabled": []})
+        self.assertEqual(
+            schema.validate_config({}),
+            {
+                "enabled": [],
+                "pushover-token": "",
+                "pushover-user": "",
+                "pushover-priority": 0,
+            },
+        )
+
+    def test_pushover_priority_range_validation(self):
+        """
+        @brief Verify `Global:pushover-priority` accepts only integers in `-2..2`.
+        @expected_output Valid priorities `-2..2` succeed; booleans, floats, strings, and out-of-range values fail.
+        @satisfies DES-225 DES-226
+        """
+        for valid in (-2, -1, 0, 1, 2):
+            with self.subTest(valid=valid):
+                self.assertEqual(
+                    schema.validate_value(schema.PUSHOVER_PRIORITY, valid, "Global:pushover-priority"),
+                    valid,
+                )
+                self.assertEqual(
+                    schema.coerce_value(schema.PUSHOVER_PRIORITY, str(valid), "Global:pushover-priority"),
+                    valid,
+                )
+        for invalid in (-3, 3, 1.5, True, False, "0", "high", None):
+            with self.subTest(invalid=invalid), self.assertRaises(schema.SchemaError):
+                schema.validate_value(schema.PUSHOVER_PRIORITY, invalid, "Global:pushover-priority")
+        for raw in ("-3", "3", "1.5", "true", "false", "high"):
+            with self.subTest(raw=raw), self.assertRaises(schema.SchemaError):
+                schema.coerce_value(schema.PUSHOVER_PRIORITY, raw, "Global:pushover-priority")
 
     def test_coerce_value_parses_types(self):
         """
@@ -449,10 +491,10 @@ class ConfigOperationsTests(unittest.TestCase):
         """
         @brief Verify lazy initialization creates defaults once.
         @expected_output Default file created, then existing content preserved.
-        @satisfies REQ-075 DES-111
+        @satisfies REQ-075 DES-111 DES-225
         """
         configops.ensure_initialized()
-        self.assertEqual(self.read(), {"enabled": []})
+        self.assertEqual(self.read(), schema.default_config())
         self.path.write_text('{"enabled": ["pi"]}', encoding="utf-8")
         configops.ensure_initialized()
         self.assertEqual(self.read(), {"enabled": ["pi"]})
@@ -462,35 +504,42 @@ class ConfigOperationsTests(unittest.TestCase):
         @brief Verify append, insert, replace, delete, and reset semantics.
         @details Indices stay contiguous and zero-based after every mutation.
         @expected_output Each step yields the documented array state.
-        @satisfies REQ-075 DES-110 DES-135
+        @satisfies REQ-075 DES-110 DES-135 DES-225
         """
+        defaults = {"pushover-token": "", "pushover-user": "", "pushover-priority": 0}
         configops.set_path("Global:enabled:+", "claude")
         configops.set_path("Global:enabled:append", "pi")
-        self.assertEqual(self.read(), {"enabled": ["claude", "pi"]})
+        self.assertEqual(self.read(), {"enabled": ["claude", "pi"], **defaults})
         configops.set_path("Global:enabled:insert:0", "codex")
-        self.assertEqual(self.read(), {"enabled": ["codex", "claude", "pi"]})
+        self.assertEqual(self.read(), {"enabled": ["codex", "claude", "pi"], **defaults})
         configops.set_path("Global:enabled:1", "copilot")
-        self.assertEqual(self.read(), {"enabled": ["codex", "copilot", "pi"]})
+        self.assertEqual(self.read(), {"enabled": ["codex", "copilot", "pi"], **defaults})
         configops.unset_path("Global:enabled:0")
-        self.assertEqual(self.read(), {"enabled": ["copilot", "pi"]})
+        self.assertEqual(self.read(), {"enabled": ["copilot", "pi"], **defaults})
         configops.unset_path("Global:enabled")
-        self.assertEqual(self.read(), {"enabled": []})
+        self.assertEqual(self.read(), {"enabled": [], **defaults})
         configops.set_path("Global", '{"enabled": ["pi"]}')
-        self.assertEqual(self.read(), {"enabled": ["pi"]})
+        self.assertEqual(self.read(), {"enabled": ["pi"], **defaults})
         configops.unset_path("Global")
-        self.assertEqual(self.read(), {"enabled": []})
+        self.assertEqual(self.read(), {"enabled": [], **defaults})
 
     def test_get_value_returns_addressed_json(self):
         """
         @brief Verify `--get` values for section, array, and item paths.
         @expected_output Nested mapping, list, and scalar values.
-        @satisfies REQ-075 DES-115
+        @satisfies REQ-075 DES-115 DES-225
         """
         configops.set_path("Global:enabled:+", "pi")
         config = configops.read_config()
-        self.assertEqual(configops.get_value(config, schema.parse_path("Global")), {"enabled": ["pi"]})
+        self.assertEqual(
+            configops.get_value(config, schema.parse_path("Global")),
+            {"enabled": ["pi"], "pushover-token": "", "pushover-user": "", "pushover-priority": 0},
+        )
         self.assertEqual(configops.get_value(config, schema.parse_path("Global:enabled")), ["pi"])
         self.assertEqual(configops.get_value(config, schema.parse_path("Global:enabled:0")), "pi")
+        self.assertEqual(configops.get_value(config, schema.parse_path("Global:pushover-token")), "")
+        self.assertEqual(configops.get_value(config, schema.parse_path("Global:pushover-user")), "")
+        self.assertEqual(configops.get_value(config, schema.parse_path("Global:pushover-priority")), 0)
         with self.assertRaises(configops.ConfigError):
             configops.get_value(config, schema.parse_path("Global:enabled:append"))
 
@@ -618,66 +667,84 @@ class ConfigViewTests(unittest.TestCase):
     def test_full_print_empty_configuration(self):
         """
         @brief Verify the complete `--print` output for an empty configuration.
-        @expected_output Exact tree with a schema-valid empty-list hint.
-        @satisfies REQ-072 REQ-073 DES-121 DES-122
+        @expected_output Exact tree with a schema-valid empty-list hint and Pushover defaults.
+        @satisfies REQ-072 REQ-073 DES-121 DES-122 DES-225
         """
         self.assertEqual(
             configview.render_print({"enabled": []}),
             "Application_Configuration - Current configuration\n"
             "└── Global - [Path: Global] Global user configuration file\n"
-            "    └── enabled = (empty list | add: --set Global:enabled:+ antigravity)",
+            "    ├── enabled = (empty list | add: --set Global:enabled:+ antigravity)\n"
+            '    ├── pushover-token = "" (default)\n'
+            '    ├── pushover-user = "" (default)\n'
+            "    └── pushover-priority = 0 (default)",
         )
 
     def test_full_print_with_values(self):
         """
         @brief Verify the complete `--print` output with array rows.
-        @expected_output Exact tree with an attached `Idx | Value` table.
-        @satisfies REQ-072 REQ-073 DES-123
+        @expected_output Exact tree with an attached `Idx | Value` table and Pushover keys.
+        @satisfies REQ-072 REQ-073 DES-123 DES-225
         """
         self.assertEqual(
             configview.render_print({"enabled": ["claude", "pi"]}),
             "Application_Configuration - Current configuration\n"
             "└── Global - [Path: Global] Global user configuration file\n"
-            "    └── enabled = (2 items | row target: Global:enabled:<Idx> | add: Global:enabled:+)\n"
-            "        ╭─────┬──────────╮\n"
-            "        │ Idx │ Value    │\n"
-            "        ╞═════╪══════════╡\n"
-            '        │ 0   │ "claude" │\n'
-            '        │ 1   │ "pi"     │\n'
-            "        ╰─────┴──────────╯",
+            "    ├── enabled = (2 items | row target: Global:enabled:<Idx> | add: Global:enabled:+)\n"
+            "    │   ╭─────┬──────────╮\n"
+            "    │   │ Idx │ Value    │\n"
+            "    │   ╞═════╪══════════╡\n"
+            '    │   │ 0   │ "claude" │\n'
+            '    │   │ 1   │ "pi"     │\n'
+            "    │   ╰─────┴──────────╯\n"
+            '    ├── pushover-token = "" (default)\n'
+            '    ├── pushover-user = "" (default)\n'
+            "    └── pushover-priority = 0 (default)",
         )
 
     def test_full_info(self):
         """
         @brief Verify the complete `--info` output.
-        @expected_output Exact schema tree with commands and allowed values.
-        @satisfies REQ-072 REQ-073 REQ-074 DES-125 DES-126
+        @expected_output Exact schema tree with commands, Pushover keys, and allowed values.
+        @satisfies REQ-072 REQ-073 REQ-074 DES-125 DES-126 DES-225 DES-226
         """
         self.assertEqual(
             configview.render_info(),
             "Application_Configuration - Configuration schema reference\n"
             "└── Global - [Path: Global] Global user configuration file\n"
             "    Reset block : --unset Global\n"
-            "    └── enabled - [Array[Selection]: unique supported CLI names] Enabled CLI targets for skill installation\n"
-            "        Default : [] (restored via: --unset Global:enabled)\n"
-            "        Full overwrite : --set Global:enabled '[\"antigravity\"]'\n"
-            "        Add item : --set Global:enabled:+ antigravity\n"
-            "        Insert item : --set Global:enabled:insert:0 antigravity\n"
-            "        Replace item : --set Global:enabled:0 antigravity\n"
-            "        Delete item : --unset Global:enabled:0\n"
-            "        Reset array : --unset Global:enabled\n"
-            "        Allowed Values:\n"
-            "        ╭─────────────┬─────────┬──────────────────────────╮\n"
-            "        │ Value       │ Default │ Meaning                  │\n"
-            "        ╞═════════════╪═════════╪══════════════════════════╡\n"
-            "        │ antigravity │ no      │ Google Antigravity       │\n"
-            "        │ claude      │ no      │ Claude Code CLI          │\n"
-            "        │ codex       │ no      │ OpenAI Codex CLI         │\n"
-            "        │ copilot     │ no      │ GitHub Copilot CLI       │\n"
-            "        │ openclaw    │ no      │ OpenClaw agent workspace │\n"
-            "        │ opencode    │ no      │ OpenCode CLI             │\n"
-            "        │ pi          │ no      │ Pi coding agent          │\n"
-            "        ╰─────────────┴─────────┴──────────────────────────╯",
+            "    ├── enabled - [Array[Selection]: unique supported CLI names] Enabled CLI targets for skill installation\n"
+            "    │   Default : [] (restored via: --unset Global:enabled)\n"
+            "    │   Full overwrite : --set Global:enabled '[\"antigravity\"]'\n"
+            "    │   Add item : --set Global:enabled:+ antigravity\n"
+            "    │   Insert item : --set Global:enabled:insert:0 antigravity\n"
+            "    │   Replace item : --set Global:enabled:0 antigravity\n"
+            "    │   Delete item : --unset Global:enabled:0\n"
+            "    │   Reset array : --unset Global:enabled\n"
+            "    │   Allowed Values:\n"
+            "    │   ╭─────────────┬─────────┬──────────────────────────╮\n"
+            "    │   │ Value       │ Default │ Meaning                  │\n"
+            "    │   ╞═════════════╪═════════╪══════════════════════════╡\n"
+            "    │   │ antigravity │ no      │ Google Antigravity       │\n"
+            "    │   │ claude      │ no      │ Claude Code CLI          │\n"
+            "    │   │ codex       │ no      │ OpenAI Codex CLI         │\n"
+            "    │   │ copilot     │ no      │ GitHub Copilot CLI       │\n"
+            "    │   │ openclaw    │ no      │ OpenClaw agent workspace │\n"
+            "    │   │ opencode    │ no      │ OpenCode CLI             │\n"
+            "    │   │ pi          │ no      │ Pi coding agent          │\n"
+            "    │   ╰─────────────┴─────────┴──────────────────────────╯\n"
+            "    ├── pushover-token - [String] Pushover application API token\n"
+            '    │   Default : "" (restored via: --unset Global:pushover-token)\n'
+            "    │   Set cmd : --set Global:pushover-token value\n"
+            "    │   Reset cmd : --unset Global:pushover-token\n"
+            "    ├── pushover-user - [String] Pushover user or group key\n"
+            '    │   Default : "" (restored via: --unset Global:pushover-user)\n'
+            "    │   Set cmd : --set Global:pushover-user value\n"
+            "    │   Reset cmd : --unset Global:pushover-user\n"
+            "    └── pushover-priority - [Integer: integer in -2..2] Default Pushover message priority\n"
+            "        Default : 0 (restored via: --unset Global:pushover-priority)\n"
+            "        Set cmd : --set Global:pushover-priority 1\n"
+            "        Reset cmd : --unset Global:pushover-priority",
         )
 
     def test_print_subtree_is_unconnected_root(self):
@@ -776,14 +843,17 @@ class ConfigViewTests(unittest.TestCase):
         """
         @brief Verify the observed regression pattern for detail prefixes.
         @details `Global` is a last root child so its metadata uses four spaces;
-                 its last leaf metadata uses eight spaces.
-        @expected_output Section detail prefixed `    ` and leaf detail `        `.
-        @satisfies REQ-073 DES-119
+                 its non-last sibling metadata uses `    │   `; its last leaf
+                 (`pushover-priority`) metadata uses eight spaces.
+        @expected_output Section detail prefixed `    `, non-last leaf `    │   `, last leaf `        `.
+        @satisfies REQ-073 DES-119 DES-225
         """
         lines = configview.render_info().split("\n")
         self.assertEqual(lines[2], "    Reset block : --unset Global")
-        leaf_default = next(line for line in lines if "Default : []" in line)
-        self.assertTrue(leaf_default.startswith("        Default : "))
+        enabled_default = next(line for line in lines if "Default : []" in line)
+        self.assertTrue(enabled_default.startswith("    │   Default : "))
+        last_leaf_default = next(line for line in lines if "Default : 0" in line)
+        self.assertTrue(last_leaf_default.startswith("        Default : "))
 
     def test_published_commands_are_shell_parseable_and_valid(self):
         """
@@ -867,27 +937,89 @@ class ConfigurationCliTests(unittest.TestCase):
         """
         @brief Verify mutation confirmations go to stdout with exit 0.
         @expected_output `Set`/`Unset` confirmations and no stderr output.
-        @satisfies REQ-075 DES-117 DES-133
+        @satisfies REQ-075 DES-117 DES-133 DES-225
         """
         self.assertEqual(self.run_cli("--set", "Global:enabled:+", "pi"), (0, "Set Global:enabled:+.\n", ""))
         self.assertEqual(self.run_cli("--unset", "Global:enabled:0"), (0, "Unset Global:enabled:0.\n", ""))
-        self.assertEqual(json.loads(self.path.read_text(encoding="utf-8")), {"enabled": []})
+        self.assertEqual(json.loads(self.path.read_text(encoding="utf-8")), schema.default_config())
 
     def test_print_and_info_exit_zero(self):
         """
         @brief Verify display commands bootstrap the file and exit 0.
         @expected_output Created default file plus tree output on stdout.
-        @satisfies REQ-075 DES-111 DES-117
+        @satisfies REQ-075 DES-111 DES-117 DES-225
         """
         code, out, err = self.run_cli("--print")
         self.assertEqual(code, 0)
         self.assertIn("Application_Configuration - Current configuration", out)
         self.assertEqual(err, "")
-        self.assertEqual(json.loads(self.path.read_text(encoding="utf-8")), {"enabled": []})
+        self.assertEqual(json.loads(self.path.read_text(encoding="utf-8")), schema.default_config())
         code, out, err = self.run_cli("--info")
         self.assertEqual(code, 0)
         self.assertIn("Application_Configuration - Configuration schema reference", out)
         self.assertEqual(err, "")
+
+    def test_pushover_config_cli_round_trip_and_validation(self):
+        """
+        @brief Verify `--set`, `--get`, `--unset`, `--print`, and `--info` for Pushover keys.
+        @details Covers plain-text storage/display of token and user, valid
+                 priorities `-2..2`, rejection of invalid priorities with file
+                 atomicity, and reset to defaults.
+        @expected_output Valid updates persist in plain text; invalid priorities fail with exit 1.
+        @satisfies DES-132 DES-225 DES-226
+        """
+        self.assertEqual(self.run_cli("--set", "Global:pushover-token", "tok123"), (0, "Set Global:pushover-token.\n", ""))
+        self.assertEqual(self.run_cli("--set", "Global:pushover-user", "usr456"), (0, "Set Global:pushover-user.\n", ""))
+        for valid in ("-2", "-1", "0", "1", "2"):
+            with self.subTest(priority=valid):
+                self.assertEqual(self.run_cli("--set", "Global:pushover-priority", valid), (0, "Set Global:pushover-priority.\n", ""))
+                self.assertEqual(self.run_cli("--get", "Global:pushover-priority"), (0, f"{valid}\n", ""))
+        self.assertEqual(self.run_cli("--get", "Global:pushover-token"), (0, '"tok123"\n', ""))
+        self.assertEqual(self.run_cli("--get", "Global:pushover-user"), (0, '"usr456"\n', ""))
+        code, out, err = self.run_cli("--print", "Global:pushover-token")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn('"tok123" (custom | default: "")', out)
+        code, out, err = self.run_cli("--info", "Global:pushover-priority")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("[Integer: integer in -2..2]", out)
+        before = self.path.read_bytes()
+        for invalid in ("-3", "3", "1.5", "high", "true", "false"):
+            with self.subTest(invalid=invalid):
+                code, out, err = self.run_cli("--set", "Global:pushover-priority", invalid)
+                self.assertEqual(code, 1)
+                self.assertEqual(out, "")
+                self.assertTrue(err.startswith("Error: "))
+                self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(self.run_cli("--unset", "Global:pushover-token"), (0, "Unset Global:pushover-token.\n", ""))
+        self.assertEqual(self.run_cli("--unset", "Global:pushover-user"), (0, "Unset Global:pushover-user.\n", ""))
+        self.assertEqual(self.run_cli("--unset", "Global:pushover-priority"), (0, "Unset Global:pushover-priority.\n", ""))
+        self.assertEqual(json.loads(self.path.read_text(encoding="utf-8")), schema.default_config())
+
+    def test_enable_and_disable_preserve_pushover_settings(self):
+        """
+        @brief Verify `enable` and `disable` preserve Pushover settings and normalize legacy files.
+        @expected_output Pushover keys survive `enable`/`disable`, and legacy files load with defaults.
+        @satisfies DES-131 DES-227
+        """
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text('{"enabled": ["pi"]}\n', encoding="utf-8")
+        self.assertEqual(
+            settings.load_config(),
+            {"enabled": ["pi"], "pushover-token": "", "pushover-user": "", "pushover-priority": 0},
+        )
+        self.assertEqual(self.run_cli("--set", "Global:pushover-token", "tok999"), (0, "Set Global:pushover-token.\n", ""))
+        self.assertEqual(self.run_cli("--set", "Global:pushover-user", "usr888"), (0, "Set Global:pushover-user.\n", ""))
+        self.assertEqual(self.run_cli("--set", "Global:pushover-priority", "-1"), (0, "Set Global:pushover-priority.\n", ""))
+        self.assertEqual(self.run_cli("enable", "claude")[0], 0)
+        self.assertEqual(
+            json.loads(self.path.read_text(encoding="utf-8")),
+            {"enabled": ["pi", "claude"], "pushover-token": "tok999", "pushover-user": "usr888", "pushover-priority": -1},
+        )
+        self.assertEqual(self.run_cli("disable", "pi")[0], 0)
+        self.assertEqual(
+            json.loads(self.path.read_text(encoding="utf-8")),
+            {"enabled": ["claude"], "pushover-token": "tok999", "pushover-user": "usr888", "pushover-priority": -1},
+        )
 
     def test_print_raw_is_byte_identical(self):
         """

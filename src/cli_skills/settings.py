@@ -1,12 +1,13 @@
 """
 @file settings.py
-@brief Persist enabled CLI targets.
+@brief Persist user configuration including enabled CLI targets and Pushover settings.
 @details User configuration is a JSON object stored at
-         `$HOME/.config/cli-skills/config.json` with the schema
-         `{"enabled": ["<cli>", ...]}`.
+         `$HOME/.config/cli-skills/config.json` with the canonical `Global`
+         keys `enabled`, `pushover-token`, `pushover-user`, and
+         `pushover-priority`.
          Loading tolerates missing, unreadable, or malformed content by
-         returning normalized defaults.
-@satisfies DES-047 DES-048
+         returning normalized defaults while preserving all canonical keys.
+@satisfies DES-047 DES-048 DES-131 DES-227
 """
 
 from __future__ import annotations
@@ -56,25 +57,67 @@ def _unique_strings(value: Any) -> list[str]:
     return result
 
 
+## @brief Inclusive lower bound for normalized Pushover priorities.
+_PUSHOVER_PRIORITY_MIN = -2
+## @brief Inclusive upper bound for normalized Pushover priorities.
+_PUSHOVER_PRIORITY_MAX = 2
+
+
+def _string_value(value: Any) -> str:
+    """
+    @brief Normalize an arbitrary JSON value into a string or empty default.
+    @param value {Any} Candidate JSON value.
+    @return {str} Original string when `value` is a `str`; empty string otherwise.
+    @satisfies DES-227
+    """
+    return value if isinstance(value, str) else ""
+
+
+def _priority_value(value: Any) -> int:
+    """
+    @brief Normalize an arbitrary JSON value into a Pushover priority integer.
+    @details Accepts strict integers in `-2..2` (excluding `bool`) and falls back
+             to `0` for missing or out-of-range values.
+    @param value {Any} Candidate JSON value.
+    @return {int} Normalized priority in `-2..2`.
+    @satisfies DES-227
+    """
+    if isinstance(value, int) and not isinstance(value, bool) and _PUSHOVER_PRIORITY_MIN <= value <= _PUSHOVER_PRIORITY_MAX:
+        return value
+    return 0
+
+
 def load_config(home: Path | None = None) -> dict[str, Any]:
     """
-    @brief Load the user configuration with normalized defaults.
+    @brief Load the user configuration with normalized defaults for all `Global` keys.
     @details Reads JSON from `config_path`. Missing, unreadable, non-object, or
-             malformed content yields `{"enabled": []}`.
-             Valid `enabled` entries are unique strings.
+             malformed content yields canonical defaults for `enabled`,
+             `pushover-token`, `pushover-user`, and `pushover-priority`.
+             Legacy files containing only `enabled` retain their enabled list
+             and receive normalized Pushover defaults.
     @param home {Path | None} Optional home-directory override.
     @return {dict[str, Any]} Normalized configuration object.
     @note Read and decode errors are handled internally and are not raised.
-    @satisfies DES-047 DES-048
+    @satisfies DES-047 DES-048 DES-131 DES-227
     """
-    default: dict[str, Any] = {"enabled": []}
+    default: dict[str, Any] = {
+        "enabled": [],
+        "pushover-token": "",
+        "pushover-user": "",
+        "pushover-priority": 0,
+    }
     try:
         raw = json.loads(config_path(home).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return default
     if not isinstance(raw, dict):
         return default
-    return {"enabled": _unique_strings(raw.get("enabled"))}
+    return {
+        "enabled": _unique_strings(raw.get("enabled")),
+        "pushover-token": _string_value(raw.get("pushover-token")),
+        "pushover-user": _string_value(raw.get("pushover-user")),
+        "pushover-priority": _priority_value(raw.get("pushover-priority")),
+    }
 
 
 def save_config(config: dict[str, Any], home: Path | None = None) -> Path:

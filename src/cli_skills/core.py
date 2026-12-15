@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from . import __version__, configops, configview, schema
+from . import __version__, configops, configview, pushover, schema
 from .installer import install_status_rows, uninstall_enabled
 from .render import render_table
 from .settings import load_config, save_config
@@ -122,7 +122,7 @@ Configuration Commands:
   --unset <path>       - Reset or remove a canonical configuration path.
 
 Commands:
-  ..."""
+  pushover <title> <message> [<priority>] - Send a Pushover notification message."""
 
 ## @brief Configuration commands dispatched through the shared schema.
 ## @details Order defines the dispatch set only; the help template owns the
@@ -422,7 +422,7 @@ def _enable(name: str, home: Path | None = None) -> int:
     @param home {Path | None} Optional home-directory override.
     @return {int} Exit code: 0 on success; 2 for an unsupported CLI.
     @throws {OSError} When saving the configuration file fails.
-    @satisfies REQ-024 REQ-026 REQ-027 REQ-028
+    @satisfies REQ-024 REQ-026 REQ-027 REQ-028 DES-131
     """
     target = resolve_target(name)
     if target is None:
@@ -449,7 +449,7 @@ def _disable(name: str, home: Path | None = None) -> int:
     @param home {Path | None} Optional home-directory override.
     @return {int} Exit code: 0 on success; 2 for an unsupported CLI.
     @throws {OSError} When saving the configuration file fails.
-    @satisfies REQ-025 REQ-026 REQ-027 REQ-028
+    @satisfies REQ-025 REQ-026 REQ-027 REQ-028 DES-131
     """
     target = resolve_target(name)
     if target is None:
@@ -619,13 +619,43 @@ def _configure(args: list[str], home: Path | None = None) -> int:
     return 1
 
 
+def _pushover(args: list[str], home: Path | None = None) -> int:
+    """
+    @brief Dispatch the `pushover` notification command.
+    @details Validates positional arguments locally before loading credentials
+             and performing a single Pushover HTTPS POST. Usage and argument
+             errors write to stderr with exit code 2; configuration, credential,
+             HTTP, API, and transport errors write to stderr with exit code 1.
+    @param args {list[str]} Positional arguments following `pushover`.
+    @param home {Path | None} Optional home-directory override.
+    @return {int} Exit code: 0 on success; 1 on config/delivery failure; 2 on usage error.
+    @satisfies REQ-083 REQ-085 REQ-086 REQ-087 REQ-088 REQ-089
+    """
+    try:
+        title, message, explicit_priority = pushover.parse_args(args)
+    except pushover.PushoverUsageError as exc:
+        text = str(exc)
+        print(text if text.startswith("Usage:") else f"Error: {text}", file=sys.stderr)
+        return 2
+    try:
+        result = pushover.send_from_config(title, message, explicit_priority, home=home)
+    except pushover.PushoverError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    if result.receipt:
+        print(f"Pushover notification sent (request: {result.request}, receipt: {result.receipt}).")
+    else:
+        print(f"Pushover notification sent (request: {result.request}).")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """
     @brief Run the automatic release check and dispatch one CLI command.
     @details Executes `check_version` before argument parsing (forced by
              `--ver` or `--version`), then routes to help, version,
-             management, enable/disable, install, uninstall, show, or
-             configuration handlers. Configuration commands dispatch through
+             management, enable/disable, install, uninstall, show,
+             configuration, or `pushover` handlers. Configuration commands dispatch through
              `_configure` against the canonical schema. The `install`
              command accepts the `--enable-skills-debug` option, which
              installs the packaged `DEBUG.md` appended to the installed
@@ -649,11 +679,12 @@ def main(argv: list[str] | None = None) -> int:
             failure; 2 on usage errors.
     @satisfies REQ-006 REQ-007 REQ-008 REQ-009 REQ-010 REQ-011 REQ-012
                REQ-013 REQ-014 REQ-015 REQ-024 REQ-025 REQ-026 REQ-029
-               REQ-030 REQ-031 REQ-032 REQ-037 REQ-042 REQ-043 REQ-044
+               REQ-030 REQ-031 REQ-032 REQ-034 REQ-037 REQ-042 REQ-043 REQ-044
                REQ-045 REQ-046 REQ-047 REQ-054 REQ-055 REQ-056 REQ-057
                REQ-058 REQ-059 REQ-060 REQ-061 REQ-062 REQ-063 REQ-064
                REQ-065 REQ-066 REQ-067 REQ-068 REQ-069 REQ-070 REQ-071
-               REQ-078 REQ-079 REQ-080 REQ-081
+               REQ-078 REQ-079 REQ-080 REQ-081 REQ-083 REQ-084 REQ-085
+               REQ-086 REQ-087 REQ-088 REQ-089
                DES-089 DES-103 DES-105 DES-106 DES-130
     """
     args = list(sys.argv[1:] if argv is None else argv)
@@ -681,6 +712,7 @@ def main(argv: list[str] | None = None) -> int:
             "--get": "Print the JSON value stored at a canonical configuration path.",
             "--set": "Set a canonical configuration path to a value.",
             "--unset": "Reset or remove a canonical configuration path.",
+            "pushover": "Send a Pushover notification message.",
         }
         if command in descriptions:
             print(f"{command} - {descriptions[command]}")
@@ -724,5 +756,7 @@ def main(argv: list[str] | None = None) -> int:
         return _show()
     if args and args[0] in CONFIG_COMMANDS:
         return _configure(args)
+    if args and args[0] == "pushover":
+        return _pushover(args[1:])
     print(f"Unknown command or options: {' '.join(args)}", file=sys.stderr)
     return 2

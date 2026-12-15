@@ -2,13 +2,14 @@
 @file schema.py
 @brief Single canonical configuration schema, canonical path grammar, and typed value validation.
 @details The configuration file root object is the `Global` section, so the
-         file content `{"enabled": [...]}` is addressed as `Global` and its
-         `enabled` array as `Global:enabled`. Every consumer (path resolution,
-         typed parsing, validation, defaults, `--print`, `--info`, help text)
-         derives from the node tree declared here; no parallel parameter list
-         exists. Value types are `String`, `Integer`, `Float`, `Boolean`,
-         `Selection`, `Array`, and `Dictionary` (section).
-@satisfies DES-104 DES-107 DES-108 DES-109 DES-110 DES-112 DES-128 DES-134 DES-135
+         file content `{"enabled": [...], "pushover-token": "...",
+         "pushover-user": "...", "pushover-priority": 0}` is addressed as
+         `Global` and its keys as `Global:<key>`. Every consumer (path
+         resolution, typed parsing, validation, defaults, `--print`, `--info`,
+         help text) derives from the node tree declared here; no parallel
+         parameter list exists. Value types are `String`, `Integer`, `Float`,
+         `Boolean`, `Selection`, `Array`, and `Dictionary` (section).
+@satisfies DES-104 DES-107 DES-108 DES-109 DES-110 DES-112 DES-128 DES-134 DES-135 DES-225 DES-226
 """
 
 from __future__ import annotations
@@ -82,7 +83,9 @@ class Node:
     @param choices {tuple[str, ...]} Allowed values of a selection node.
     @param meanings {tuple[tuple[str, str], ...]} Ordered `(value, meaning)` pairs.
     @param unique {bool} When `True`, array items MUST NOT repeat.
-    @satisfies DES-104 DES-108 DES-125
+    @param min_value {int | None} Optional inclusive lower bound for integers.
+    @param max_value {int | None} Optional inclusive upper bound for integers.
+    @satisfies DES-104 DES-108 DES-125 DES-225 DES-226
     """
 
     token: str
@@ -96,6 +99,8 @@ class Node:
     choices: tuple[str, ...] = ()
     meanings: tuple[tuple[str, str], ...] = ()
     unique: bool = False
+    min_value: int | None = None
+    max_value: int | None = None
 
 
 ## @brief Canonical supported CLI names in alphabetical order.
@@ -145,14 +150,50 @@ ENABLED = Node(
     unique=True,
 )
 
+## @brief Schema node of the `Global:pushover-token` application API token.
+# @details Stored and displayed in plain text without masking; defaults to empty string.
+# @satisfies DES-132 DES-225
+PUSHOVER_TOKEN = Node(
+    token="pushover-token",  # nosec B106
+    kind=KIND_STRING,
+    description="Pushover application API token",
+    type_label="String",
+    default="",
+)
+
+## @brief Schema node of the `Global:pushover-user` user or group key.
+# @details Stored and displayed in plain text without masking; defaults to empty string.
+# @satisfies DES-132 DES-225
+PUSHOVER_USER = Node(
+    token="pushover-user",  # nosec B106
+    kind=KIND_STRING,
+    description="Pushover user or group key",
+    type_label="String",
+    default="",
+)
+
+## @brief Schema node of the `Global:pushover-priority` default message priority.
+# @details Integer constrained inclusively to `-2..2`; defaults to `0`.
+# @satisfies DES-225 DES-226
+PUSHOVER_PRIORITY = Node(
+    token="pushover-priority",  # nosec B106
+    kind=KIND_INTEGER,
+    description="Default Pushover message priority",
+    type_label="Integer",
+    constraints="integer in -2..2",
+    default=0,
+    min_value=-2,
+    max_value=2,
+)
+
 ## @brief Schema node of the `Global` section mapped to the configuration file root.
-# @satisfies DES-107 DES-126
+# @satisfies DES-107 DES-126 DES-225
 GLOBAL = Node(
     token="Global",  # nosec B106
     kind=KIND_SECTION,
     description="Global user configuration file",
     type_label="Dictionary",
-    children=(ENABLED,),
+    children=(ENABLED, PUSHOVER_TOKEN, PUSHOVER_USER, PUSHOVER_PRIORITY),
 )
 
 ## @brief Ordered top-level sections of the canonical schema.
@@ -215,6 +256,10 @@ def example_value(node: Node) -> Any:
     if node.kind == KIND_STRING:
         return "value"
     if node.kind == KIND_INTEGER:
+        if node.min_value is not None and 1 < node.min_value:
+            return node.min_value
+        if node.max_value is not None and 1 > node.max_value:
+            return node.max_value
         return 1
     if node.kind == KIND_FLOAT:
         return 1.0
@@ -356,7 +401,7 @@ def validate_value(node: Node, value: Any, path: str) -> Any:
     @param path {str} Canonical path used in diagnostics.
     @return {Any} Validated value with declared defaults filled in.
     @throws {SchemaError} When the value violates the node contract.
-    @satisfies DES-108 DES-109 DES-112
+    @satisfies DES-108 DES-109 DES-112 DES-226
     """
     if node.kind == KIND_SECTION:
         if not isinstance(value, dict):
@@ -396,6 +441,18 @@ def validate_value(node: Node, value: Any, path: str) -> Any:
     if node.kind == KIND_INTEGER:
         if not isinstance(value, int) or isinstance(value, bool):
             raise SchemaError(f"Path '{path}' requires a JSON integer.")
+        if node.min_value is not None and value < node.min_value:
+            if node.max_value is not None:
+                raise SchemaError(
+                    f"Path '{path}' requires an integer in {node.min_value}..{node.max_value}; received {value}."
+                )
+            raise SchemaError(f"Path '{path}' requires an integer >= {node.min_value}; received {value}.")
+        if node.max_value is not None and value > node.max_value:
+            if node.min_value is not None:
+                raise SchemaError(
+                    f"Path '{path}' requires an integer in {node.min_value}..{node.max_value}; received {value}."
+                )
+            raise SchemaError(f"Path '{path}' requires an integer <= {node.max_value}; received {value}.")
         return value
     if node.kind == KIND_FLOAT:
         if not isinstance(value, (int, float)) or isinstance(value, bool):

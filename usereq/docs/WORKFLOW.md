@@ -4,7 +4,7 @@
 
 | ID | Type | Parent Process | Role | Entrypoint(s) | Defining File(s) |
 |---|---|---|---|---|---|
-| `PROC:main` | process | — | `cli-skills` CLI: dispatch management, enable/disable, installation, uninstallation, show, and configuration commands; run automatic release check | `main()` [`src/cli_skills/core.py`]; module trigger `sys.exit(main())` [`src/cli_skills/__main__.py`]; re-export `from .core import main` [`src/cli_skills/__init__.py`]; console-script launchers `cli-skills` and `skills` bound to `main()` [`pyproject.toml`] | `src/cli_skills/core.py`, `src/cli_skills/settings.py`, `src/cli_skills/targets.py`, `src/cli_skills/installer.py`, `src/cli_skills/catalog.py`, `src/cli_skills/show.py`, `src/cli_skills/__main__.py`, `src/cli_skills/__init__.py` |
+| `PROC:main` | process | — | `cli-skills` CLI: dispatch management, enable/disable, installation, uninstallation, show, configuration, and pushover commands; run automatic release check | `main()` [`src/cli_skills/core.py`]; module trigger `sys.exit(main())` [`src/cli_skills/__main__.py`]; re-export `from .core import main` [`src/cli_skills/__init__.py`]; console-script launchers `cli-skills` and `skills` bound to `main()` [`pyproject.toml`] | `src/cli_skills/core.py`, `src/cli_skills/settings.py`, `src/cli_skills/targets.py`, `src/cli_skills/installer.py`, `src/cli_skills/catalog.py`, `src/cli_skills/show.py`, `src/cli_skills/schema.py`, `src/cli_skills/configops.py`, `src/cli_skills/configview.py`, `src/cli_skills/render.py`, `src/cli_skills/pushover.py`, `src/cli_skills/__main__.py`, `src/cli_skills/__init__.py` |
 | `PROC:uv` | process | `PROC:main` | child process executing external `uv` tool for `--upgrade` / `--uninstall` | external `uv` executable (no internal entrypoint) | `src/cli_skills/core.py` (spawn site) |
 | `PROC:cli-skills-install` | process | `PROC:main` | child process executing the freshly upgraded `cli-skills` executable to install bundled resources into enabled CLIs after `--upgrade` | external `cli-skills` executable (no internal entrypoint) | `src/cli_skills/core.py` (spawn site) |
 
@@ -25,7 +25,7 @@
   - Loop/Block: no persistent loop; single-pass dispatch. `check_version()` may block on network/file I/O; `_manage()` blocks on `subprocess.run` until the child exits.
   - Stop: `main()` returns an `int` exit code; module entry propagates it via `sys.exit`.
 - **Internal Call-Trace Tree**:
-  - `main(argv=None)`: CLI dispatch; run release check, then route to help/version/manage/enable/disable/install/uninstall/show/error path [`src/cli_skills/core.py`]
+  - `main(argv=None)`: CLI dispatch; run release check, then route to help/version/manage/enable/disable/install/uninstall/show/configure/pushover/error path [`src/cli_skills/core.py`]
     - `check_version(force=...)`: automatic release-check decision against PyPI; `force=True` when `--ver`/`--version` present [`src/cli_skills/core.py`]
       - `cache_path()`: resolve cache file path [`src/cli_skills/core.py`]
       - `fetch_pypi_latest()`: fetch the newest PyPI version (check branch) [`src/cli_skills/core.py`]
@@ -230,6 +230,19 @@
           - `validate_config(config)`: validate the whole resulting configuration [`src/cli_skills/schema.py`]
         - `save_config(config, home)`: persist the validated configuration atomically [`src/cli_skills/settings.py`]
           - `_sync_directory(directory)`: fsync the configuration directory [`src/cli_skills/settings.py`]
+    - `_pushover(args)`: validate arguments, load Pushover credentials, deliver one notification, and print confirmation (`pushover` branch) [`src/cli_skills/core.py`]
+      - `parse_args(args)`: validate arity, title/message lengths, and optional priority [`src/cli_skills/pushover.py`]
+        - `parse_priority(raw)`: parse and range-check strict integer priority in `-2..2` [`src/cli_skills/pushover.py`]
+      - `send_from_config(title, message, explicit_priority, home)`: resolve effective priority and deliver notification [`src/cli_skills/pushover.py`]
+        - `load_credentials(home)`: validate stored configuration and require non-empty Pushover token and user key [`src/cli_skills/pushover.py`]
+          - `config_path(home)`: resolve `$HOME/.config/cli-skills/config.json` [`src/cli_skills/settings.py`]
+          - `default_config()`: materialize canonical defaults when configuration file is absent [`src/cli_skills/schema.py`]
+          - `validate_config(payload)`: strictly validate existing configuration file against the canonical schema [`src/cli_skills/schema.py`]
+            - `validate_value(node, value, path)`: validate keys, types, and integer range bounds [`src/cli_skills/schema.py`]
+        - `send_notification(token, user, title, message, priority)`: issue one HTTPS POST without retry and parse JSON response [`src/cli_skills/pushover.py`]
+          - `build_payload(token, user, title, message, priority)`: build form fields including `retry=60` and `expire=1800` for priority `2` [`src/cli_skills/pushover.py`]
+          - `_extract_api_errors(body)`: extract Pushover `errors` strings from HTTP error payload [`src/cli_skills/pushover.py`]
+          - `_redact(text, secrets)`: redact `token` and `user` from error diagnostics [`src/cli_skills/pushover.py`]
 - **External Boundaries**:
   - stdout/stderr `print()` (help template, version, status/error messages) [`src/cli_skills/core.py`]
   - cache read: `Path.open` + `json.load` [`src/cli_skills/core.py`]
@@ -253,6 +266,8 @@
   - raw byte emission: `sys.stdout.buffer.write` for `--print-raw` [`src/cli_skills/core.py`]
   - command example encoding: `json.dumps`, `shlex.quote` [`src/cli_skills/configview.py`]
   - table width measurement: `unicodedata.combining`, `unicodedata.category`, `unicodedata.east_asian_width` [`src/cli_skills/render.py`]
+  - HTTP POST `https://api.pushover.net/1/messages.json` via `urllib.request.Request` / `urlopen` and `urllib.parse.urlencode` (form-urlencoded, timeout 10 s, single attempt without retry; `pushover` command) [`src/cli_skills/pushover.py`]
+  - Pushover API response and error-body decode: `HTTPError.read` + `json.loads` [`src/cli_skills/pushover.py`]
 
 ### `PROC:uv`
 

@@ -27,7 +27,7 @@ Assumptions:
 - On a failed check, the cache preserves the last successful timestamp when available; its idle-time is calculated from the failed attempt so the one-day delay is effective. Before any success, the successful timestamps are null.
 - Cache field names, human-readable timestamp format, version comparison rules, command-specific help content, and exit codes are unspecified and may be selected during implementation.
 - Supported CLI names are `antigravity`, `claude`, `codex`, `copilot`, `opencode`, `openclaw`, and `pi`; prompt installation is out of scope.
-- The enabled-CLI configuration file is `$HOME/.config/cli-skills/config.json`.
+- The user configuration file `$HOME/.config/cli-skills/config.json` stores enabled CLIs and Pushover settings.
 - Every bundled skill packages a `DEBUG.md` overlay file at its skill root; skills without debug instructions ship an empty `DEBUG.md` placeholder.
 - The `eatspot-discovery` skill content is specified exclusively by its packaged `SKILL.md` operative instructions and its `DEBUG.md` debug overlay.
 
@@ -239,6 +239,11 @@ Assumptions:
 - **DES-222**: MUST reject any bundled skill whose `SKILL.md` frontmatter omits `name`, `description`, `argument-hint`, `version`, or `usage`, or carries a non-semver `version`, during catalog generation.
 - **DES-223**: MUST configure a `ver_rules` entry in `.galias.conf` targeting `src/resources/skills/**/SKILL.md` to detect and update only the YAML frontmatter `version` tag during releases.
 - **DES-224**: MUST verify bundled skill YAML frontmatter tags, package-version synchronization, and `.galias.conf` `ver_rules` frontmatter version matching through unit tests.
+- **DES-225**: MUST expose `Global:pushover-token` (`String`, default `""`), `Global:pushover-user` (`String`, default `""`), and `Global:pushover-priority` (`Integer` in `-2..2`, default `0`) in `src/cli_skills/schema.py` in canonical order after `enabled`.
+- **DES-226**: MUST validate integer range bounds on schema nodes so `Global:pushover-priority` accepts only integers from `-2` to `2` inclusive and rejects booleans, floats, strings, and out-of-range values.
+- **DES-227**: MUST normalize and preserve every canonical `Global` key in `src/cli_skills/settings.py:load_config`, defaulting omitted Pushover keys on legacy files without losing keys during `enable` or `disable`.
+- **DES-228**: MUST implement the Pushover client in `src/cli_skills/pushover.py` using only Python standard-library `urllib` modules without adding third-party runtime dependencies.
+- **DES-229**: MUST send Pushover notifications via HTTPS `POST` to `https://api.pushover.net/1/messages.json` with `application/x-www-form-urlencoded; charset=utf-8`, `Accept: application/json`, `User-Agent: cli-skills/<version>`, a 10-second timeout, and no automatic retries.
 
 Canonical skill support layout; support subdirectories are optional and `SKILL.md` plus `DEBUG.md` are the only files at the skill root:
 
@@ -293,7 +298,7 @@ Canonical skill support layout; support subdirectories are optional and `SKILL.m
 - **REQ-031**: MUST print an informational message and exit with code 0 when `install` finds no enabled CLI.
 - **REQ-032**: MUST print an error and exit with code 1 when any enabled CLI installation fails.
 - **REQ-033**: MUST provide command-specific help for `enable`, `disable`, `install`, and `uninstall` when invoked as `<command> --help`.
-- **REQ-034**: MUST print the full help template containing `enable`, `disable`, `install`, `uninstall`, and `show` when invoked without parameters or with `--help` alone.
+- **REQ-034**: MUST print the full help template containing `enable`, `disable`, `install`, `uninstall`, `show`, and `pushover` when invoked without parameters or with `--help` alone.
 - **REQ-035**: MUST terminate installation for a CLI with an error when a manifest-listed source path is missing.
 - **REQ-036**: MUST provide command-specific help for `show` when invoked as `show --help`.
 - **REQ-037**: MUST print every manifest skill as a table when invoked as `show`.
@@ -333,6 +338,13 @@ Canonical skill support layout; support subdirectories are optional and `SKILL.m
 - **REQ-080**: MUST exclude packaged `DEBUG.md` files from installed skill directories when `install` runs without `--enable-skills-debug`.
 - **REQ-081**: MUST append the packaged `DEBUG.md` content to the installed `SKILL.md`, writing no separate destination `DEBUG.md`, when `install` runs with `--enable-skills-debug`.
 - **REQ-082**: MUST report installation status `OK` when the installed `SKILL.md` matches the packaged `SKILL.md` or its debug-appended variant.
+- **REQ-083**: MUST send a Pushover notification using `Global:pushover-priority` when invoked as `pushover <title> <message>` and override that priority when invoked as `pushover <title> <message> <priority>`.
+- **REQ-084**: MUST provide command-specific help for `pushover` and exit with code 0 when invoked as `pushover --help`.
+- **REQ-085**: MUST reject `pushover` invocations with invalid argument count, empty or overlong title (>250) or message (>1024), or invalid priority outside `-2..2` with stderr diagnostics, exit code 2, and no HTTP call.
+- **REQ-086**: MUST fail with exit code 1, no HTTP call, and a stderr diagnostic naming `--set Global:pushover-token` or `--set Global:pushover-user` when either credential is empty or configuration is invalid.
+- **REQ-087**: MUST include `retry=60` and `expire=1800` in the Pushover POST payload whenever effective priority is `2` and display the returned `receipt` on success.
+- **REQ-088**: MUST print a confirmation containing the returned `request` identifier to stdout and exit with code 0 when Pushover returns HTTP 200 with JSON `status` equal to `1`.
+- **REQ-089**: MUST report API `errors` or transport, timeout, HTTP, and JSON failures to stderr without retrying and without exposing `token` or `user`, exiting with code 1.
 
 Full help template: substitute the installed version for `x.y.z`; retain all other text and spacing.
 
@@ -366,7 +378,7 @@ Configuration Commands:
   --unset <path>       - Reset or remove a canonical configuration path.
 
 Commands:
-  ...
+  pushover <title> <message> [<priority>] - Send a Pushover notification message.
 ```
 
 ## 4. Test Requirements
