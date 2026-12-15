@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.14.0](https://github.com/Ogekuri/CLI-Skills/compare/v0.13.0..v0.14.0) - 2026-12-15
+### ⛰️  Features
+- add bundled pushover-notify skill and unit tests [useReq] *(skills)*
+- Add .usereq.conf file.
+
+### 🚜  Changes
+- add pushover command and Pushover config keys [useReq] *(pushover)*
+
+### 📚  Documentation
+- document pushover CLI, config keys, and bundled skills [useReq] *(readme)*
+
 ## [0.13.0](https://github.com/Ogekuri/CLI-Skills/compare/v0.12.0..v0.13.0) - 2026-12-12
 ### ⛰️  Features
 - add eatspot-discovery skill and --enable-skills-debug overlay install [useReq] *(install)*
@@ -432,6 +443,7 @@
 - \[0.11.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.11.0
 - \[0.12.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.12.0
 - \[0.13.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.13.0
+- \[0.14.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.14.0
 
 [0.1.0]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.1.0..v0.2.0
@@ -446,3 +458,4 @@
 [0.11.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.10.0..v0.11.0
 [0.12.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.11.0..v0.12.0
 [0.13.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.12.0..v0.13.0
+[0.14.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.13.0..v0.14.0
