@@ -244,6 +244,13 @@ Assumptions:
 - **DES-227**: MUST normalize and preserve every canonical `Global` key in `src/cli_skills/settings.py:load_config`, defaulting omitted Pushover keys on legacy files without losing keys during `enable` or `disable`.
 - **DES-228**: MUST implement the Pushover client in `src/cli_skills/pushover.py` using only Python standard-library `urllib` modules without adding third-party runtime dependencies.
 - **DES-229**: MUST send Pushover notifications via HTTPS `POST` to `https://api.pushover.net/1/messages.json` with `application/x-www-form-urlencoded; charset=utf-8`, `Accept: application/json`, `User-Agent: cli-skills/<version>`, a 10-second timeout, and no automatic retries.
+- **DES-230**: MUST bundle `pushover-notify` under `src/resources/skills/pushover-notify/` containing `SKILL.md`, an empty `DEBUG.md` placeholder, and a synchronized entry in `src/resources/manifest.json`.
+- **DES-231**: MUST declare in `pushover-notify` `SKILL.md` frontmatter and instructions exclusive mandatory activation at agentic stop boundaries before user prompts, approvals, or workflow termination, forbidding activation during intermediate autonomous steps.
+- **DES-232**: MUST document in `pushover-notify` `SKILL.md` both supported invocation forms: `cli-skills pushover '<title>' '<message>'` using `Global:pushover-priority` and `cli-skills pushover '<title>' '<message>' <priority>` with an integer priority in `-2..2`.
+- **DES-233**: MUST enforce in `pushover-notify` `SKILL.md` non-blank titles of 1–250 characters, non-blank messages of 1–1024 characters, and linear single-quoted shell invocation without command substitution, variable expansion, or chaining.
+- **DES-234**: MUST enforce in `pushover-notify` `SKILL.md` zero credential inspection or secret disclosure in notifications and reserve emergency priority `2` exclusively for critical emergencies requiring acknowledgment.
+- **DES-235**: MUST specify in `pushover-notify` `SKILL.md` single-attempt delivery without retrying exit code 1, at most one retry after fixing exit code 2 argument errors, and non-blocking failure reporting during user handoff.
+- **DES-236**: MUST verify `pushover-notify` frontmatter, `.galias.conf` version matching, manifest sync, empty `DEBUG.md`, plain and `--enable-skills-debug` install, `show`, uninstall, and operative contract invariants via unit tests.
 
 Canonical skill support layout; support subdirectories are optional and `SKILL.md` plus `DEBUG.md` are the only files at the skill root:
 

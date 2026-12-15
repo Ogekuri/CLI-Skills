@@ -67,22 +67,26 @@ class DebugOverlayBytesTests(unittest.TestCase):
 
     def test_bundled_eatspot_discovery_packages_overlay(self):
         """
-        @brief Verify the bundled eatspot-discovery skill packages its overlay.
+        @brief Verify bundled skills package their DEBUG.md overlay or placeholder.
         @details Builds the real bundled catalog and asserts the
                  eatspot-discovery entry exists with a non-empty DEBUG.md and
-                 an empty prompt-skill-architect placeholder.
+                 both prompt-skill-architect and pushover-notify carry empty
+                 DEBUG.md placeholders.
         @return {None}
-        @expected_output eatspot-discovery catalog entry present; DEBUG.md
-                 files present with the required empty/non-empty invariant.
-        @satisfies DES-203 DES-204 DES-205
+        @expected_output eatspot-discovery and pushover-notify catalog entries
+                 present; DEBUG.md files satisfy empty/non-empty invariants.
+        @satisfies DES-203 DES-204 DES-205 DES-230 DES-236
         """
         names = {entry["name"] for entry in catalog.build_catalog()["skills"]}
         self.assertIn("eatspot-discovery", names)
+        self.assertIn("pushover-notify", names)
         bundled = catalog.RESOURCES_ROOT / "skills" / "eatspot-discovery"
         overlay = (bundled / DEBUG_FILE).read_bytes()
         self.assertIn(b"DEBUG Overlay", overlay)
         placeholder = catalog.RESOURCES_ROOT / "skills" / "prompt-skill-architect" / DEBUG_FILE
         self.assertEqual(placeholder.read_bytes(), b"")
+        pushover_placeholder = catalog.RESOURCES_ROOT / "skills" / "pushover-notify" / DEBUG_FILE
+        self.assertEqual(pushover_placeholder.read_bytes(), b"")
 
 
 class ValidateSkillLayoutTests(unittest.TestCase):

@@ -5,7 +5,7 @@
        package-version synchronization, and the `.galias.conf` version rule.
 @details HDT static conformance suite. UUTs are the frontmatter parser helpers
          of `src/cli_skills/catalog.py`, the catalog builder frontmatter gate,
-         the two bundled `SKILL.md` files, and the `ver_rules` entry of
+         the three bundled `SKILL.md` files, and the `ver_rules` entry of
          `.galias.conf`. The suite asserts YAML-faithful decoding of
          double-quoted scalars and folded `usage: >` blocks, rejection of
          missing or malformed mandatory tags, equality of every skill
@@ -13,7 +13,7 @@
          rule that matches only the frontmatter `version` tag. External
          dependency: deterministic reads of tracked files plus temporary
          directories; no network, clock, randomness, or subprocess is involved.
-@satisfies DES-218 DES-219 DES-220 DES-221 DES-222 DES-223 DES-224
+@satisfies DES-218 DES-219 DES-220 DES-221 DES-222 DES-223 DES-224 DES-236
 """
 
 import json
@@ -40,7 +40,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 GALIAS_CONF_PATH = REPOSITORY_ROOT / ".galias.conf"
 
 ## @brief Bundled skill directories resolved through the resources package.
-BUNDLED_SKILLS = ("eatspot-discovery", "prompt-skill-architect")
+BUNDLED_SKILLS = ("eatspot-discovery", "prompt-skill-architect", "pushover-notify")
 
 
 def make_skill_text(**overrides: str) -> str:
@@ -306,8 +306,8 @@ class BundledSkillFrontmatterTests(unittest.TestCase):
                  build. Additionally asserts each bundled `SKILL.md` declares
                  the tags as double-quoted scalars or a folded `usage: >` block.
         @return {None}
-        @expected_output Both bundled skills present with all mandatory tags.
-        @satisfies DES-218 DES-219 DES-220 DES-222 DES-224
+        @expected_output All bundled skills present with all mandatory tags.
+        @satisfies DES-218 DES-219 DES-220 DES-222 DES-224 DES-236
         """
         entries = {entry["name"] for entry in build_catalog()["skills"]}
         self.assertTrue(set(BUNDLED_SKILLS) <= entries)
@@ -326,8 +326,8 @@ class BundledSkillFrontmatterTests(unittest.TestCase):
         @brief Verify every bundled skill `version` tag equals the package version.
         @details Compares each bundled `version` tag with `cli_skills.__version__`.
         @return {None}
-        @expected_output Equality for both bundled skills.
-        @satisfies DES-219 DES-224
+        @expected_output Equality for all bundled skills.
+        @satisfies DES-219 DES-224 DES-236
         """
         for name in BUNDLED_SKILLS:
             text = (catalog.RESOURCES_ROOT / "skills" / name / catalog.SKILL_FILE).read_text(encoding="utf-8")
@@ -344,7 +344,7 @@ class BundledSkillFrontmatterTests(unittest.TestCase):
         @return {None}
         @expected_output One match per bundled `SKILL.md` equal to the package
                  version; zero matches on the frontmatter-stripped body.
-        @satisfies DES-223 DES-224
+        @satisfies DES-223 DES-224 DES-236
         """
         import re
 
