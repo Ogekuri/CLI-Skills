@@ -33,6 +33,7 @@ Manage user-level skills for <code>antigravity</code>, <code>claude</code>, <cod
   <a href="#supported-cli-targets">CLI Targets</a> |
   <a href="#install-behavior">Install Behavior</a> |
   <a href="#configuration">Configuration</a> |
+  <a href="#pushover-notifications">Pushover</a> |
   <a href="#release-checks">Release Checks</a> |
   <a href="#upgrade-and-uninstall">Upgrade and Uninstall</a> |
   <a href="#live-execution-with-uvx">Live execution with uvx</a> |
@@ -56,13 +57,16 @@ Manage user-level skills for <code>antigravity</code>, <code>claude</code>, <cod
 - Enable or disable each target CLI; the selection persists in `~/.config/cli-skills/config.json`.
 - Inspect packaged resources, CLI configuration, and installation status with `show`.
 - Inspect and mutate the configuration with `--print`, `--info`, `--print-raw`, `--get`, `--set`, and `--unset`.
+- Send Pushover notifications directly from the CLI with `pushover <title> <message> [<priority>]`.
 - Check PyPI releases automatically with a 2-second timeout and a cached idle delay; `--ver` also reports the latest GitHub release.
 - Install the bundled skills automatically after a successful `--upgrade` when at least one CLI is enabled.
 - Run from a repository checkout, as a uv tool, or with uvx; the `skills` executable accepts the same commands and options as `cli-skills`.
 
 Bundled skills:
 
+- `eatspot-discovery` - discover and validate food and beverage venues via the `mcp-google-api` MCP server.
 - `prompt-skill-architect` - create, review, and optimize LLM agent prompts and skills.
+- `pushover-notify` - notify an unsupervised user via `cli-skills pushover` at agentic workflow stop boundaries (before pausing for input or ending a workflow).
 
 All bundled skills are listed in the packaged manifest `src/resources/manifest.json`.
 
@@ -131,7 +135,7 @@ Prerequisites: Python 3.11 or newer and [Astral uv](https://docs.astral.sh/uv/).
 |---|---|
 | `cli-skills` | Print the full help screen. |
 | `cli-skills --help` | Print the full help screen. |
-| `cli-skills <command> --help` | Print help for `enable`, `disable`, `install`, `uninstall`, `show`, `--upgrade`, `--uninstall`, `--ver`, `--version`, `--dev`, `--force`, or any configuration command. |
+| `cli-skills <command> --help` | Print help for `enable`, `disable`, `install`, `uninstall`, `show`, `pushover`, `--upgrade`, `--uninstall`, `--ver`, `--version`, `--dev`, `--force`, or any configuration command. |
 | `cli-skills --ver` | Print the `Current Installed`, `Latest @ PyPI`, and `Latest @ GitHub` lines; force a release check. |
 | `cli-skills --version` | Same as `--ver`. |
 | `cli-skills --upgrade` | Upgrade from PyPI with uv on Linux, then install bundled skills for every enabled CLI; print the manual command on other platforms. |
@@ -143,6 +147,7 @@ Prerequisites: Python 3.11 or newer and [Astral uv](https://docs.astral.sh/uv/).
 | `cli-skills enable <cli name>` | Enable skill installation for a supported CLI. |
 | `cli-skills disable <cli name>` | Disable skill installation for a supported CLI. |
 | `cli-skills install` | Install or update bundled skills for every enabled CLI. |
+| `cli-skills install --enable-skills-debug` | Install bundled skills for every enabled CLI and append each packaged `DEBUG.md` overlay to the installed `SKILL.md`. |
 | `cli-skills uninstall` | Remove installed bundled skills for every enabled CLI. |
 | `cli-skills show` | Show packaged resources, CLI configuration, and installation status. |
 | `cli-skills --print [<path>]` | Print the configuration tree or one configuration subtree. |
@@ -151,14 +156,16 @@ Prerequisites: Python 3.11 or newer and [Astral uv](https://docs.astral.sh/uv/).
 | `cli-skills --get <path>` | Print the JSON value stored at a canonical configuration path. |
 | `cli-skills --set <path> <value>` | Validate and store a value at a canonical configuration path. |
 | `cli-skills --unset <path>` | Reset a value to its default or delete one array item at a canonical configuration path. |
+| `cli-skills pushover <title> <message>` | Send a Pushover notification using the configured `Global:pushover-priority` default. |
+| `cli-skills pushover <title> <message> <priority>` | Send a Pushover notification with an explicit integer priority in `-2..2`. |
 
-`--dev`, `--develop`, and `--force` are `--upgrade` options only. The `skills` executable exposes the same commands, output, and exit codes as `cli-skills`.
+`--dev`, `--develop`, and `--force` are `--upgrade` options only; `--enable-skills-debug` is an `install` option only. The `skills` executable exposes the same commands, output, and exit codes as `cli-skills`.
 
 Exit codes:
 
-- `0` - success, including help, version reporting, and `install` or `uninstall` with no enabled CLI.
-- `1` - configuration command failure, installation or uninstallation failure for at least one enabled CLI, or chained post-upgrade install failure.
-- `2` - unknown command or option, unsupported CLI name, missing CLI name, or an invalid `--upgrade` option combination.
+- `0` - success, including help, version reporting, `pushover` delivery, and `install` or `uninstall` with no enabled CLI.
+- `1` - configuration command failure, `pushover` configuration, credential, HTTP, API, or transport failure, installation or uninstallation failure for at least one enabled CLI, or chained post-upgrade install failure.
+- `2` - unknown command or option, unsupported CLI name, missing CLI name, invalid `pushover` arguments (arity, blank or overlong title/message, or priority outside `-2..2`), or an invalid `--upgrade` option combination.
 - Any other nonzero status returned by uv for `--upgrade` or `--uninstall`.
 
 
@@ -182,6 +189,7 @@ Only enabled CLIs are updated. Destinations are user-level configuration directo
 - `install` processes every enabled CLI.
 - Each packaged skill is copied to `<skills directory>/<skill name>`.
 - Existing skill files are overwritten with the packaged versions.
+- Packaged `DEBUG.md` files are excluded during a standard `install`; pass `install --enable-skills-debug` to append each packaged `DEBUG.md` overlay to the installed `SKILL.md` without writing a separate destination `DEBUG.md`.
 - Files and directories inside a managed skill directory that are absent from the package are deleted.
 - Skill directories not managed by the package are left unchanged.
 - A missing packaged source path aborts that CLI and reports an error; remaining enabled CLIs are still processed.
@@ -208,11 +216,21 @@ Example:
   "enabled": [
     "pi",
     "claude"
-  ]
+  ],
+  "pushover-token": "",
+  "pushover-user": "",
+  "pushover-priority": 0
 }
 ```
 
-The file root is the canonical section `Global`; its only key is `enabled`, a unique array of supported CLI names whose default is the empty array. `enable` and `disable` maintain `enabled` through the same schema used by the configuration commands.
+The file root is the canonical section `Global`. Its keys are declared by the shared schema used by `enable`, `disable`, `pushover`, and all configuration commands:
+
+| Canonical path | Type | Default | Description and constraints |
+|---|---|---|---|
+| `Global:enabled` | `Array[Selection]` | `[]` | Unique supported CLI names (`antigravity`, `claude`, `codex`, `copilot`, `openclaw`, `opencode`, `pi`); also maintained by `enable` and `disable`. |
+| `Global:pushover-token` | `String` | `""` | Pushover application API token (stored and displayed in plain text). |
+| `Global:pushover-user` | `String` | `""` | Pushover user or group key (stored and displayed in plain text). |
+| `Global:pushover-priority` | `Integer` | `0` | Default Pushover message priority; integer in `-2..2`. |
 
 Configuration commands:
 
@@ -225,25 +243,58 @@ Configuration commands:
 | `cli-skills --set <path> <value>` | Validate and store one value. |
 | `cli-skills --unset <path>` | Reset a value declaring a default or delete one array item. |
 
-Canonical paths are case-sensitive and colon-separated, rooted at `Global`; use `Global:enabled` for the enabled array. Arrays address an item with `<Idx>` and accept `+`, `append`, or `insert:<Idx>` for additions.
+Canonical paths are case-sensitive and colon-separated, rooted at `Global` (`Global:enabled`, `Global:pushover-token`, `Global:pushover-user`, `Global:pushover-priority`). Arrays address an item with `<Idx>` and accept `+`, `append`, or `insert:<Idx>` for additions.
 
 ```bash
 cli-skills --print
-cli-skills --info
+cli-skills --info Global:pushover-priority
 cli-skills --get Global:enabled
 cli-skills --set Global:enabled '["claude","pi"]'
 cli-skills --set Global:enabled:+ pi
 cli-skills --unset Global:enabled:0
+cli-skills --set Global:pushover-token '<app-token>'
+cli-skills --set Global:pushover-user '<user-key>'
+cli-skills --set Global:pushover-priority 1
+cli-skills --get Global:pushover-priority
+cli-skills --unset Global:pushover-priority
 cli-skills --unset Global
 ```
 
-- A whole-array argument is a JSON array such as `'["claude","pi"]'`; a single array item is literal text such as `pi`.
+- A whole-array argument is a JSON array such as `'["claude","pi"]'`; string keys and single array items take literal text; integer keys such as `Global:pushover-priority` take a JSON integer literal (for example, `-2` through `2`).
 - Valid output goes to stdout; every configuration diagnostic goes to stderr with exit status `1`.
 - `--set` and `--unset` validate the whole resulting configuration, then replace the file atomically; a failed operation leaves the stored configuration unchanged and prints no success line.
 - A successful `--set` prints `Set <path>.`; a successful `--unset` prints `Unset <path>.`.
 - `--print`, `--print-raw`, `--get`, `--set`, and `--unset` initialize a missing configuration file from schema defaults; `--info` reads only the schema.
 - Read commands tolerate a missing, unreadable, or malformed file; `--set` and `--unset` reject malformed or schema-invalid content.
 - Unknown sections, unknown keys, unknown operations, invalid indices, and out-of-range indices are rejected with a diagnostic naming the path and, for indices, the valid range.
+
+
+## Pushover Notifications
+
+Send notifications through the Pushover Messages API (`https://api.pushover.net/1/messages.json`) after configuring your application token and user/group key:
+
+```bash
+cli-skills --set Global:pushover-token '<your-app-token>'
+cli-skills --set Global:pushover-user '<your-user-key>'
+cli-skills --set Global:pushover-priority 0
+```
+
+Usage forms:
+
+```bash
+cli-skills pushover --help
+cli-skills pushover 'Build finished' 'All unit tests passed on main.'
+cli-skills pushover 'Action required' 'Release check failed; review logs.' 1
+cli-skills pushover 'Critical alert' 'Production health check failed.' 2
+```
+
+- **2-argument form** (`cli-skills pushover <title> <message>`): sends with the configured `Global:pushover-priority` (default `0`).
+- **3-argument form** (`cli-skills pushover <title> <message> <priority>`): overrides `Global:pushover-priority` for that message.
+- **`cli-skills pushover --help`**: prints the `pushover` command summary and exits with `0`.
+- **Arguments**: `<title>` must be non-blank and 1–250 characters; `<message>` must be non-blank and 1–1024 characters; `<priority>` must be an integer in `-2..2` (`-2` Lowest, `-1` Low, `0` Normal, `1` High, `2` Emergency).
+- **Emergency priority (`2`)**: automatically includes `retry=60` (seconds) and `expire=1800` (seconds) in the API request; on success, stdout prints `Pushover notification sent (request: <request>, receipt: <receipt>).` (other priorities print `Pushover notification sent (request: <request>).`).
+- **Delivery and errors**: issues a single HTTPS `POST` with a 10-second timeout and no automatic retries. Local argument errors exit with `2` before reading credentials or calling the API; missing credentials, invalid configuration, HTTP/API errors, or network failures write a diagnostic to stderr with `pushover-token` and `pushover-user` redacted and exit with `1`.
+- **Bundled agent skill**: the packaged `pushover-notify` skill (installed for enabled CLIs via `cli-skills install`) instructs LLM agents to invoke `cli-skills pushover` at workflow stop boundaries when waiting for user input or finishing a task.
 
 
 ## Release Checks
