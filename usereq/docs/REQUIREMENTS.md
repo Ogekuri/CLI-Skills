@@ -222,7 +222,7 @@ Assumptions:
 - **DES-202**: MUST validate the `cli-usereq` executable in PATH before the static source-check phase and MUST exit with code 1 naming it when missing.
 - **DES-203**: MUST package every bundled skill with a `DEBUG.md` file at its skill root holding that skill's debug instructions overlay.
 - **DES-204**: MUST leave the `DEBUG.md` placeholder empty for bundled skills that declare no debug instructions.
-- **DES-205**: MUST make `eatspot-discovery` route every Google Maps data operation through exactly one of the 18 `mcp-google-api` MCP server tools declared in its tool coverage map.
+- **DES-205**: MUST make `eatspot-discovery` route every Google Maps data operation through exactly one of the 21 `mcp-google-api` MCP server tools declared in its tool coverage map.
 - **DES-206**: MUST make `eatspot-discovery` treat values as API-verified only when returned by executed authenticated tool calls and MUST forbid fabricated, simulated, or reconstructed data presented as API-verified.
 - **DES-207**: MUST make `eatspot-discovery` operate in `API_VERIFIED` mode only after an executed tool call, otherwise in `MCP_SERVER_UNAVAILABLE` mode, without fallback data sources.
 - **DES-208**: MUST make `eatspot-discovery` derive the cumulative `priceLevels` filter from the budget: 10-29 EUR inexpensive, 30-49 EUR moderate, 50-69 EUR expensive, 70 EUR or more very expensive.

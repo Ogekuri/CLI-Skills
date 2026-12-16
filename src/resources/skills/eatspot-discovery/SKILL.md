@@ -1,6 +1,6 @@
 ---
 name: "eatspot-discovery"
-description: "Discover and validate bars, pastry shops, restaurants, cafes, and bakeries for breakfast, lunch, or dinner with budget, quality-grade, category, schedule, and distance constraints. Use when the user asks to find, compare, or validate food and beverage venues. All Google Maps data MUST come exclusively from the mcp-google-api MCP server's 18 tools; fabricated, simulated, or reconstructed data presented as API-verified is forbidden."
+description: "Discover and validate bars, pastry shops, restaurants, cafes, and bakeries for breakfast, lunch, or dinner with budget, quality-grade, category, schedule, and distance constraints. Use when the user asks to find, compare, or validate food and beverage venues. All Google Maps data MUST come exclusively from the mcp-google-api MCP server's 21 tools; fabricated, simulated, or reconstructed data presented as API-verified is forbidden."
 argument-hint: "Find and validate restaurants, cafes, bars, or bakeries by meal, location, budget, and distance"
 version: "0.14.0"
 usage: >
@@ -19,7 +19,7 @@ usage: >
 
 # EatSpot Discovery via mcp-google-api — Operative Instructions
 
-Version 1.3.0 — API data integrity, verifiable validation, bound to the `mcp-google-api` MCP server. Debug instructions are packaged separately and appended only when installed with `--debug-skills`.
+Version 1.3.0 — API data integrity, verifiable validation, bound to the `mcp-google-api` MCP server. Debug instructions are packaged separately and appended only when installed with `--enable-skills-debug`.
 
 ## PART I — CORE
 
@@ -37,7 +37,7 @@ Before searching, verify which tools are actually available. Using Places API (N
 
 - A concretely invocable tool exists (tool names below; the MCP client may prefix them, e.g. `mcp__maps__maps_search_places` — resolve the actual prefix in your environment).
 - The tool executes real Google Maps Platform API requests (mcp-google-api does; it performs authenticated calls with a configured Google Maps API key).
-- Responses are accessible and contain the fields needed for validation (`rating`, `user_ratings_total`, `price_range`, `price_level`, `primary_type`, opening hours, `place_id`).
+- Responses are accessible and contain the fields needed for validation (`rating`, `total_ratings` (raw `userRatingCount` in `raw_place`), `price_range`, `price_level`, `primary_type`, opening hours, `place_id`).
 
 Operating modes:
 
@@ -46,22 +46,22 @@ Operating modes:
 
 There is NO fallback mode: Google Maps Local, web search, or recalled knowledge MUST NOT be converted into fake Places API objects and MUST NOT back any claim of API-verified validation. Writing "simulated textSearch" and then publishing results as if they derived from Places API is FORBIDDEN.
 
-### 3. Tool Coverage Map — all 18 mcp-google-api tools
+### 3. Tool Coverage Map — all 21 mcp-google-api tools
 
 Every Google Maps data operation in this skill MUST go through exactly one of these tools. Context/auxiliary tools are used when relevant to the request; they never replace discovery or validation.
 
 | Tool | Workflow role | Use |
 |---|---|---|
-| `maps_search_places` | Primary discovery engine (Places Text Search (New)) with server-side `priceLevels`, `minRating`, `includedType`, `strictTypeFiltering`, `openNow`, `locationBias`, `pageSize` | Every grade phase of the progressive search |
-| `maps_place_details` | Enrichment and re-verification (full hours, `price_range`, rating, reviews, photos, contacts) | Candidate deep-dives; Place ID conflict re-checks |
-| `maps_search_nearby` | Circle-restricted search by single included type (`keyword` = one Places type) | Area scanning around a resolved center |
+| `maps_search_places` | Primary discovery engine (Places Text Search (New) REST `places:searchText`) with server-side `priceLevels`, `minRating`, `includedType`, `strictTypeFiltering`, `openNow`, `locationBias` (mutually exclusive with `locationRestriction`), `regionCode`, `rankPreference`, `languageCode`, `pageSize`, `pageToken`, `includeRaw` | Every grade phase of the progressive search |
+| `maps_place_details` | Enrichment and re-verification (full hours, `price_range`, rating, reviews, photos, contacts; supports `languageCode`, `regionCode`, `includeRaw`) | Candidate deep-dives; Place ID conflict re-checks |
+| `maps_search_nearby` | Circle-restricted search by single included type (`keyword` = one Places type; supports `languageCode`, `regionCode`, `rankPreference`) | Area scanning around a resolved center |
 | `maps_explore_area` | Composite categorized area overview (searches types sequentially, enriches top results) | Initial exploration with meal-appropriate types |
 | `maps_compare_places` | Composite side-by-side comparison of shortlisted names (details fields; driving `distance`/`drive_time` when `userLocation` is given) | Finalist comparison |
 | `maps_geocode` | Resolve an address/place name to coordinates | Center resolution for `locationBias` |
 | `maps_reverse_geocode` | Resolve coordinates to an address | Verify the identity of the reference location |
 | `maps_batch_geocode` | Resolve multiple addresses concurrently | Multiple reference neighborhoods in one step |
 | `maps_plan_route` | Multi-stop optimized itinerary | Planning a trip across several chosen venues |
-| `maps_directions` | Route and travel time to one venue | Reachability check for the meal window |
+| `maps_directions` | Route and travel time to one venue (supports `avoid_ferries`, `computeAlternativeRoutes`, `transitPreferences`, `includeTolls`) | Reachability check for the meal window |
 | `maps_distance_matrix` | Distances/durations for multiple origins/destinations | Comparing reachability of candidates |
 | `maps_search_along_route` | Venue matches along a travel corridor | User is traveling a route and wants stops |
 | `maps_local_rank_tracker` | Grid rank visibility of a target business | User asks whether/where a specific venue ranks in an area |
@@ -70,6 +70,9 @@ Every Google Maps data operation in this skill MUST go through exactly one of th
 | `maps_timezone` | Local time zone and ISO local time | Opening-hours evaluation when locality time zone is ambiguous |
 | `maps_elevation` | Elevation along the route | Walkability/terrain context for pedestrian mode |
 | `maps_static_map` | PNG map image of markers/area | Visual overview of validated results in the final answer |
+| `maps_autocomplete` | Auxiliary place/address autocomplete predictions (Places Autocomplete (New)) | Clarifying partial or ambiguous locality/venue names before geocoding or searching (never replaces discovery or validation) |
+| `maps_validate_address` | Auxiliary postal address validation and standardization (Address Validation API) | Confirming ambiguous reference street addresses (never replaces discovery or validation) |
+| `maps_area_insights` | Auxiliary aggregate place counts/density insights for an area (Places Aggregate API) | Optional area density context (never replaces discovery or validation) |
 
 ### 4. Maximum Budget
 
@@ -126,7 +129,7 @@ Numeric rule: `MAX_PRICE <= BUDGET_MAX`. A candidate with range 40–70 EUR is e
 
 ### 6. Five-Grade Quality System
 
-Always require `rating` and `user_ratings_total`. Assign the best satisfied Grade.
+Always require `rating` and `total_ratings` (raw `userRatingCount` in `raw_place`). Assign the best satisfied Grade.
 
 | Grade | Min rating | Min reviews |
 |---|---|---|
@@ -136,11 +139,11 @@ Always require `rating` and `user_ratings_total`. Assign the best satisfied Grad
 | D | 4.3 | 100 |
 | E | 4.1 | 100 |
 
-Never invent ratings or review counts. Never compile `user_ratings_total` from other sources. A venue with rating 4.6 and 910 ratings is Grade A.
+Never invent ratings or review counts. Never compile `total_ratings` from other sources. A venue with rating 4.6 and 910 ratings is Grade A.
 
 #### 6.1 Preliminary minRating filter
 
-For `maps_search_places`: Grade A → `minRating: 4.5`; Grade B → `4.5`; Grade C → `4.0`; Grade D → `4.0`; Grade E → `4.0`. Then verify the exact thresholds on the returned `rating` and `user_ratings_total`. Minimum review counts MUST be checked on returned results.
+For `maps_search_places`: Grade A → `minRating: 4.5`; Grade B → `4.5`; Grade C → `4.0`; Grade D → `4.0`; Grade E → `4.0`. Then verify the exact thresholds on the returned `rating` and `total_ratings`. Minimum review counts MUST be checked on returned results.
 
 ### 7. Category Classification
 
@@ -160,9 +163,9 @@ Per-meal categories: breakfast → `bakery`, `cafe`, `bar` and consistent subtyp
 
 ### 8. Opening-Hours Verification
 
-Require `regular_opening_hours` and `current_opening_hours`. Default windows: breakfast 07:00–11:00, lunch 12:00–15:00, dinner 19:00–23:00.
+Require `regular_opening_hours` and `current_opening_hours` (on `maps_search_places`, both fields are returned directly; on `maps_place_details`, `current_opening_hours` and `opening_hours` (`{ open_now, weekday_text }`) are returned directly while `regularOpeningHours.periods` is in `raw_place.regularOpeningHours` when `includeRaw: true`). Default windows: breakfast 07:00–11:00, lunch 12:00–15:00, dinner 19:00–23:00.
 
-For dates within the `current_opening_hours` horizon, use the current periods first. For ordinary weekly compatibility use `regular_opening_hours`. Do not invent a date when the user specified none. Do not confuse `opening_hours.open_now` with compatibility for a future day. Read the `open`/`close` periods accounting for day and any date. Never reconstruct or abbreviate original hours attributing them falsely to the API.
+For dates within the `current_opening_hours` horizon, use the current periods first. For ordinary weekly compatibility use `regular_opening_hours` (or `raw_place.regularOpeningHours` from `maps_place_details`). Do not invent a date when the user specified none. Do not confuse `open_now` (on `maps_search_places`) or `opening_hours.open_now` (on `maps_place_details`) with compatibility for a future day. Read the `open`/`close` periods accounting for day and any date. Never reconstruct or abbreviate original hours attributing them falsely to the API.
 
 ### 9. Geographic Constraints
 
@@ -170,13 +173,13 @@ For dates within the `current_opening_hours` horizon, use the current periods fi
 - Mode B: nearby / car / motorcycle — max 10 km.
 - Mode C: extended area — max 20 km.
 
-An explicitly requested distance overrides the default. Never widen the radius automatically. Verify position via `geometry.location` against the original reference. Subzones serve to expand queries, not to move the radius center. Do not use distances from the user's position when another locality is indicated. Resolve centers with `maps_geocode` (or `maps_batch_geocode` for several) and express the radius in `locationBias.radius` meters.
+An explicitly requested distance overrides the default. Never widen the radius automatically. Verify position via `location` (`{ lat, lng }`) against the original reference. Subzones serve to expand queries, not to move the radius center. Do not use distances from the user's position when another locality is indicated. Resolve centers with `maps_geocode` (or `maps_batch_geocode` for several) and express the radius in `locationBias.radius` meters.
 
 ### 10. Progressive API Search
 
 Primary engine: `maps_search_places` (Places Text Search (New)). Individual deep-dives: `maps_place_details`. Never use invented requests. Each Grade MUST issue new relevant queries, varying categories, locality, or wording. Progression: A → B → C → D → E. If at the end of a phase at least five fully validated results are available, you may stop; otherwise proceed to the next Grade. Do not skip Grade B when results are insufficient. Do not count candidates with non-conforming price, rating, reviews, category, or hours as valid. Deduplicate results by `place_id`.
 
-Pagination caveat: the server returns `nextPageToken` when present and forwards `pageToken`, but the underlying SDK has no server-side effect for it — do NOT rely on pagination to satisfy a Grade; issue refined queries instead.
+Pagination note: `maps_search_places` uses the Places REST `places:searchText` endpoint, where `pageSize` (1–20, default 10) and `pageToken` (from `nextPageToken`, up to 60 total results) operate server-side. Pagination MAY optionally fetch additional pages of an existing query, but MUST NOT replace per-Grade query refinement: each Grade in the A → B → C → D → E progression MUST still issue new relevant queries.
 
 ### 11. Parameters per Search
 
@@ -196,11 +199,11 @@ For every `maps_search_places` call apply (all supported by the tool):
 }
 ```
 
-Do not invent undocumented parameters. Text Search supports exactly one `includedType` per call; explore multiple categories with distinct queries. `includeRaw: true` is MANDATORY for audit (Section 12).
+Additional supported optional parameters on `maps_search_places`: `locationRestriction` (rectangle bounds, mutually exclusive with `locationBias` — never send both in the same call), `regionCode`, `rankPreference`, `openNow`, and `pageToken`. Do not invent undocumented parameters. Text Search supports exactly one `includedType` per call; explore multiple categories with distinct queries. `includeRaw: true` is MANDATORY for audit (Section 12).
 
 ### 12. Field Coverage and Raw Payloads
 
-The server applies explicit field masks per operation and echoes the applied mask in the `field_mask` output field; with `includeRaw: true` every result carries `raw_place` (original Places payload) and the response carries `raw` (full original response). Without `includeRaw`, only interpreted fields are returned and you MUST NOT claim `raw` payloads in the debug section. Never claim a field mask the real call did not send. Never invent missing fields. Never modify original data structures to make them appear conformant.
+The server applies explicit field masks per operation and echoes the applied mask as a comma-separated string in `field_mask` (always returned by `maps_search_places` and `maps_autocomplete`, and returned by `maps_place_details` when `includeRaw: true`). With `includeRaw: true`, every `maps_search_places` result carries `raw_place` (original Places payload) and the top-level response carries `raw_response` (full original response), while `maps_place_details` carries `raw_place` and `field_mask`. Without `includeRaw`, only interpreted fields are returned and you MUST NOT claim `raw_response` or `raw_place` payloads in the debug section. Never claim a field mask the real call did not send. Never invent missing fields. Never modify original data structures to make them appear conformant.
 
 ### 13. Response Integrity
 
@@ -208,9 +211,9 @@ THIS SECTION HAS PRIORITY OVER ANY OUTPUT FORMAT OR SEARCH STRATEGY.
 
 #### 13.1 Real response structure
 
-`maps_search_places` returns transformed results (`name`, `place_id`, `formatted_address`, `geometry.location`, `primary_type`, `types`, `business_status`, `google_maps_uri`, `price_level`, `price_range` (raw Money), `rating`, `user_ratings_total`, `opening_hours.open_now`, `regular_opening_hours`, `current_opening_hours`) plus `nextPageToken`, `field_mask`, and `raw`/`raw_place` with `includeRaw: true`. Structure examples describe the shape only; never use them as real data.
+`maps_search_places` returns `{ results: [{ name, place_id, address, location, primary_type, types, business_status, google_maps_uri, price_level, price_range, rating, total_ratings, open_now, regular_opening_hours, current_opening_hours, raw_place? }], nextPageToken?, field_mask, raw_response? }` (where `location` is `{ lat, lng }`, `price_range` is raw Money, `total_ratings` corresponds to raw `userRatingCount`, `field_mask` is a comma-separated string, and `raw_place`/`raw_response` appear when `includeRaw: true`). `maps_place_details` returns `name`, `address`, `google_maps_uri`, `location`, `primary_type`, `types`, `business_status`, `rating`, `total_ratings`, `price_range`, `current_opening_hours`, `opening_hours` (`{ open_now, weekday_text }`), `phone`, `website`, `price_level`, `editorial_summary`, `reviews`, and `photos`, plus `raw_place` (containing `regularOpeningHours.periods` under `raw_place.regularOpeningHours`) and `field_mask` when `includeRaw: true`. Structure examples describe the shape only; never use them as real data.
 
-`maps_geocode` returns the flat first-result payload `{ "location": { "lat": <number>, "lng": <number> }, "formatted_address": "<string>", "place_id": "<string>" }`; the call fails with an error text when zero results are returned. Every mcp-google-api tool returns its interpreted payload directly as the response text: the server-internal `{ "success", "data" }` envelope is never exposed to MCP clients. Dereferencing `data`, `success`, or `error` on a returned payload is FORBIDDEN: those fields are never sent, so the read yields undefined values that MUST NOT feed the debug register. Resolve centers with `maps_geocode` and read `location.lat`/`location.lng` directly from that payload.
+`maps_geocode` returns the flat first-result payload `{ "location": { "lat": <number>, "lng": <number> }, "formatted_address": "<string>", "place_id": "<string>" }`; the call fails with an error text when zero results are returned. Every mcp-google-api tool returns its interpreted payload directly as the response text: the server-internal top-level `{ "success", "data", "error" }` envelope is never exposed to MCP clients. Dereferencing top-level `data`, `success`, or `error` on any returned tool payload is FORBIDDEN: those top-level fields are never sent, so the read yields undefined values that MUST NOT feed the debug register. Sole structural exception: `maps_batch_geocode` returns a top-level object `{ total, succeeded, failed, results }` whose per-address entries inside `results[]` use the shape `{ address, success, data | error }`. Resolve centers with `maps_geocode` and read `location.lat`/`location.lng` directly from that payload.
 
 #### 13.2 Raw-reconstruction prohibition
 
@@ -241,7 +244,7 @@ Use this case as a prompt-consistency test; it is a reference example, not data 
 }
 ```
 
-For lunch with budget 30 EUR: Grade A; maximum price 70 EUR; economic level EXPENSIVE; maximum allowed level MODERATE; final outcome EXCLUDED. A high rating cannot prevail over the budget. Forbidden reinterpretations: `price_level = PRICE_LEVEL_MODERATE`; `price_range = 25–30 EUR`; `user_ratings_total = 1703`; `primary_type_raw = "restaurant"`. Never use this test's data to fabricate a future response: a new search uses only actually obtained data.
+For lunch with budget 30 EUR: Grade A; maximum price 70 EUR; economic level EXPENSIVE; maximum allowed level MODERATE; final outcome EXCLUDED. A high rating cannot prevail over the budget. Forbidden reinterpretations: `price_level = PRICE_LEVEL_MODERATE`; `price_range = 25–30 EUR`; `total_ratings = 1703`; `primary_type_raw = "restaurant"`. Never use this test's data to fabricate a future response: a new search uses only actually obtained data.
 
 ### 15. Final Validation
 
@@ -257,4 +260,4 @@ B. Validated venues — show ONLY `VALIDATED_RESULTS`. For each: name; verified 
 
 C. Notes and limitations — general considerations only. If the server is unavailable, declare that the required API validation could not be performed. Never present simulated processing as verified.
 
-Debug output is defined exclusively by the debug overlay file appended at install time with `--debug-skills`; when that overlay is absent, emit no debug section.
+Debug output is defined exclusively by the debug overlay file appended at install time with `--enable-skills-debug`; when that overlay is absent, emit no debug section.
