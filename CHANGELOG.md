@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.14.1](https://github.com/Ogekuri/CLI-Skills/compare/v0.14.0..v0.14.1) - 2026-12-16
+### 🚜  Changes
+- align skill and DES-205 with mcp-google-api v0.31.0 [useReq] *(eatspot)*
+
 ## [0.14.0](https://github.com/Ogekuri/CLI-Skills/compare/v0.13.0..v0.14.0) - 2026-12-15
 ### ⛰️  Features
 - add bundled pushover-notify skill and unit tests [useReq] *(skills)*
@@ -444,6 +448,7 @@
 - \[0.12.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.12.0
 - \[0.13.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.13.0
 - \[0.14.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.14.0
+- \[0.14.1\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.14.1
 
 [0.1.0]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.1.0..v0.2.0
@@ -459,3 +464,4 @@
 [0.12.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.11.0..v0.12.0
 [0.13.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.12.0..v0.13.0
 [0.14.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.13.0..v0.14.0
+[0.14.1]: https://github.com/Ogekuri/CLI-Skills/compare/v0.14.0..v0.14.1

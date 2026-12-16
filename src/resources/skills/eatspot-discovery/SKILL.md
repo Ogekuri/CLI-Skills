@@ -2,7 +2,7 @@
 name: "eatspot-discovery"
 description: "Discover and validate bars, pastry shops, restaurants, cafes, and bakeries for breakfast, lunch, or dinner with budget, quality-grade, category, schedule, and distance constraints. Use when the user asks to find, compare, or validate food and beverage venues. All Google Maps data MUST come exclusively from the mcp-google-api MCP server's 21 tools; fabricated, simulated, or reconstructed data presented as API-verified is forbidden."
 argument-hint: "Find and validate restaurants, cafes, bars, or bakeries by meal, location, budget, and distance"
-version: "0.14.0"
+version: "0.14.1"
 usage: >
   Trigger when the user requests discovery, comparison, or validation of food
   and beverage venues (breakfast, lunch, or dinner) under location, budget,
