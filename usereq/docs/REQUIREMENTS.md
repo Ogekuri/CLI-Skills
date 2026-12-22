@@ -26,7 +26,7 @@ Assumptions:
 - A valid latest-release response with no newer version is a negative outcome that uses the one-day delay without any notification.
 - On a failed check, the cache preserves the last successful timestamp when available; its idle-time is calculated from the failed attempt so the one-day delay is effective. Before any success, the successful timestamps are null.
 - Cache field names, human-readable timestamp format, version comparison rules, command-specific help content, and exit codes are unspecified and may be selected during implementation.
-- Supported CLI names are `antigravity`, `claude`, `codex`, `copilot`, `opencode`, `openclaw`, and `pi`; prompt installation is out of scope.
+- Supported CLI names are `antigravity`, `claude`, `codex`, `copilot`, `mistral-vibe`, `openclaw`, `opencode`, and `pi`; prompt installation is out of scope.
 - The user configuration file `$HOME/.config/cli-skills/config.json` stores enabled CLIs and Pushover settings.
 - Every bundled skill packages a `DEBUG.md` overlay file at its skill root; skills without debug instructions ship an empty `DEBUG.md` placeholder.
 - The `eatspot-discovery` skill content is specified exclusively by its packaged `SKILL.md` operative instructions and its `DEBUG.md` debug overlay.
@@ -100,6 +100,8 @@ Assumptions:
 - **DES-054**: MUST resolve `claude` skills to `$HOME/.claude/skills`.
 - **DES-090**: MUST resolve `opencode` skills to `$HOME/.config/opencode/skills`.
 - **DES-091**: MUST resolve `copilot` skills to `$HOME/.copilot/skills`.
+- **DES-237**: MUST resolve `mistral-vibe` skills to `$HOME/.vibe/skills`.
+- **DES-238**: MUST register a `mistral-vibe` adapter as a supported CLI so `enable`, `disable`, and `Global:enabled` accept `mistral-vibe`.
 - **DES-055**: MUST install each manifest skill directory as a subdirectory named after its source directory under the adapter skills directory.
 - **DES-056**: MUST overwrite existing destination files with packaged skill file contents during installation.
 - **DES-057**: MUST delete destination files inside an installed skill directory when absent from the packaged skill directory.

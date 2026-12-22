@@ -110,12 +110,13 @@ SUPPORTED_CLIS: tuple[str, ...] = tuple(TARGETS)
 
 ## @brief English meaning of every canonical CLI name.
 # @details Key order matches `SUPPORTED_CLIS`; `--info` renders one row per name.
-# @satisfies DES-125 DES-133
+# @satisfies DES-125 DES-133 DES-238
 CLI_MEANINGS: dict[str, str] = {
     "antigravity": "Google Antigravity",
     "claude": "Claude Code CLI",
     "codex": "OpenAI Codex CLI",
     "copilot": "GitHub Copilot CLI",
+    "mistral-vibe": "Mistral Vibe CLI",
     "openclaw": "OpenClaw agent workspace",
     "opencode": "OpenCode CLI",
     "pi": "Pi coding agent",

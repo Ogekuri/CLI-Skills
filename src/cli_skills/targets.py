@@ -2,15 +2,15 @@
 @file targets.py
 @brief Provide per-CLI skill installation adapters.
 @details Defines the `CliTarget` abstraction and one concrete adapter for each
-         supported CLI: `antigravity`, `claude`, `codex`, `copilot`, `opencode`,
-         `openclaw`, and `pi`.
+         supported CLI: `antigravity`, `claude`, `codex`, `copilot`,
+         `mistral-vibe`, `opencode`, `openclaw`, and `pi`.
          Adapters resolve user-level skill destination directories from a home
          root and provide deterministic copy algorithms for skills.
          Shared copy primitives synchronize packaged trees, overwrite changed
          files, and prune destination entries absent from the package.
          Removal primitives delete managed skill directories while preserving
          unmanaged destination entries.
-@satisfies PRJ-010 PRJ-011 DES-049 DES-050 DES-051 DES-052 DES-053 DES-054 DES-090 DES-091 DES-092 DES-055 DES-056 DES-057 DES-058 DES-063 REQ-048 REQ-051 REQ-052
+@satisfies PRJ-010 PRJ-011 DES-049 DES-050 DES-051 DES-052 DES-053 DES-054 DES-090 DES-091 DES-237 DES-238 DES-092 DES-055 DES-056 DES-057 DES-058 DES-063 REQ-048 REQ-051 REQ-052
 """
 
 from __future__ import annotations
@@ -287,10 +287,31 @@ class ClaudeTarget(CliTarget):
         return resolve_home(home) / ".claude" / "skills"
 
 
+class MistralVibeTarget(CliTarget):
+    """
+    @brief Installation adapter for the Mistral Vibe CLI.
+    @details Installs skills under `$HOME/.vibe/skills`, the first user-global
+             skill discovery directory of the Mistral Vibe CLI (`VIBE_HOME/skills`,
+             searched before `~/.agents/skills`).
+    @satisfies DES-237 DES-238
+    """
+
+    name = "mistral-vibe"
+
+    def skills_dir(self, home: Path | None = None) -> Path:
+        """
+        @brief Resolve the Mistral Vibe user-level skills directory.
+        @param home {Path | None} Optional home-directory override.
+        @return {Path} `$HOME/.vibe/skills`.
+        @satisfies DES-237
+        """
+        return resolve_home(home) / ".vibe" / "skills"
+
+
 ## @brief Registry of supported CLI adapters keyed by canonical CLI name.
 # @details Alphabetical key order defines the supported-name listing in
 # diagnostics and `show` tables.
-# @satisfies DES-049 DES-092
+# @satisfies DES-049 DES-092 DES-238
 TARGETS: dict[str, CliTarget] = {
     target.name: target
     for target in (
@@ -298,6 +319,7 @@ TARGETS: dict[str, CliTarget] = {
         ClaudeTarget(),
         CodexTarget(),
         CopilotTarget(),
+        MistralVibeTarget(),
         OpenClawTarget(),
         OpenCodeTarget(),
         PiTarget(),
