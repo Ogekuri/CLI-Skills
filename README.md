@@ -21,7 +21,7 @@
 </p>
 <p align="center">
 <strong>Install and update LLM agent skills for supported CLI tools.</strong><br>
-Manage user-level skills for <code>antigravity</code>, <code>claude</code>, <code>codex</code>, <code>copilot</code>, <code>opencode</code>, <code>openclaw</code>, and <code>pi</code>.
+Manage user-level skills for <code>antigravity</code>, <code>claude</code>, <code>codex</code>, <code>copilot</code>, <code>mistral-vibe</code>, <code>openclaw</code>, <code>opencode</code>, and <code>pi</code>.
 </p>
 
 
@@ -73,11 +73,12 @@ All bundled skills are listed in the packaged manifest `src/resources/manifest.j
 
 ## Skill Support Layout
 
-Each packaged skill keeps `SKILL.md` at its root and organizes support files by purpose:
+Each packaged skill keeps `SKILL.md` and `DEBUG.md` at its root and organizes support files by purpose:
 
 ```text
 <skill-name>/
 ├── SKILL.md
+├── DEBUG.md
 ├── scripts/
 │   └── <script-name>.sh
 ├── references/
@@ -90,6 +91,7 @@ Each packaged skill keeps `SKILL.md` at its root and organizes support files by 
     └── <data-or-configuration-name>.json
 ```
 
+- `DEBUG.md` holds the skill's debug overlay; a standard `install` excludes it and `install --enable-skills-debug` appends it to the installed `SKILL.md`.
 - `scripts/` contains shell and Python scripts.
 - `references/` contains Markdown support files; `references/images/` contains images referenced by those files.
 - `assets/` contains data and configuration files.
@@ -177,8 +179,9 @@ Exit codes:
 | `claude` | `~/.claude/skills` |
 | `codex` | `~/.codex/skills` |
 | `copilot` | `~/.copilot/skills` |
-| `opencode` | `~/.config/opencode/skills` |
+| `mistral-vibe` | `~/.vibe/skills` |
 | `openclaw` | `~/.openclaw/workspace/skills` |
+| `opencode` | `~/.config/opencode/skills` |
 | `pi` | `~/.pi/agent/skills` |
 
 Only enabled CLIs are updated. Destinations are user-level configuration directories, not project directories.
@@ -227,7 +230,7 @@ The file root is the canonical section `Global`. Its keys are declared by the sh
 
 | Canonical path | Type | Default | Description and constraints |
 |---|---|---|---|
-| `Global:enabled` | `Array[Selection]` | `[]` | Unique supported CLI names (`antigravity`, `claude`, `codex`, `copilot`, `openclaw`, `opencode`, `pi`); also maintained by `enable` and `disable`. |
+| `Global:enabled` | `Array[Selection]` | `[]` | Unique supported CLI names (`antigravity`, `claude`, `codex`, `copilot`, `mistral-vibe`, `openclaw`, `opencode`, `pi`); also maintained by `enable` and `disable`. |
 | `Global:pushover-token` | `String` | `""` | Pushover application API token (stored and displayed in plain text). |
 | `Global:pushover-user` | `String` | `""` | Pushover user or group key (stored and displayed in plain text). |
 | `Global:pushover-priority` | `Integer` | `0` | Default Pushover message priority; integer in `-2..2`. |
