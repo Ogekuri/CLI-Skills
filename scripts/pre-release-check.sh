@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # -*- coding: utf-8 -*-
-# VERSION: 0.14.1
+# VERSION: 0.15.0
 # AUTHORS: Ogekuri
 
 #/**

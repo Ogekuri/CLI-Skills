@@ -2,7 +2,7 @@
 name: "prompt-skill-architect"
 description: "Create, review, validate, debug, correct, modify, refactor, or optimize LLM agent prompts and skills. Use whenever a task authors or changes system/developer instructions, prompt templates, agent instruction files, SKILL.md, skill routing metadata, or prompt/skill evaluation cases, including incidental edits within larger tasks. Also use for ambiguity, instruction conflicts, prompt-injection resistance, and Pi/OpenClaw skill portability reviews."
 argument-hint: "Create, review, debug, or optimize LLM agent prompts, skills, and instruction files"
-version: "0.14.1"
+version: "0.15.0"
 usage: >
   Load before creating, reviewing, repairing, modifying, or optimizing any
   LLM-facing prompt, prompt template, SKILL.md, harness system Markdown, or

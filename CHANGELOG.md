@@ -1,6 +1,16 @@
 # Changelog
 
-## [0.14.1](https://github.com/Ogekuri/CLI-Skills/compare/v0.14.0..v0.14.1) - 2026-12-16
+## [0.15.0](https://github.com/Ogekuri/CLI-Skills/compare/v0.14.0..v0.15.0) - 2026-12-22
+### ⛰️  Features
+- add mistral-vibe CLI skill target [useReq] *(targets)*
+  Add the Mistral Vibe CLI as a supported skill installation target named
+  `mistral-vibe`, resolving skills to $HOME/.vibe/skills (first user-global
+  Vibe skill discovery directory).
+  REQUIREMENTS.md: add DES-237/DES-238, extend the scope list; regenerate
+  REFERENCES.md.
+  targets.py: add MistralVibeTarget and register it in alphabetical order.; schema.py: add the Mistral Vibe CLI meaning for Global:enabled.; tests: add tests/test_mistral_vibe_target.py (15 tests); update the --info
+  allowed-values golden.
+
 ### 🚜  Changes
 - align skill and DES-205 with mcp-google-api v0.31.0 [useReq] *(eatspot)*
 
@@ -448,7 +458,7 @@
 - \[0.12.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.12.0
 - \[0.13.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.13.0
 - \[0.14.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.14.0
-- \[0.14.1\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.14.1
+- \[0.15.0\]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.15.0
 
 [0.1.0]: https://github.com/Ogekuri/CLI-Skills/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.1.0..v0.2.0
@@ -464,4 +474,4 @@
 [0.12.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.11.0..v0.12.0
 [0.13.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.12.0..v0.13.0
 [0.14.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.13.0..v0.14.0
-[0.14.1]: https://github.com/Ogekuri/CLI-Skills/compare/v0.14.0..v0.14.1
+[0.15.0]: https://github.com/Ogekuri/CLI-Skills/compare/v0.14.0..v0.15.0

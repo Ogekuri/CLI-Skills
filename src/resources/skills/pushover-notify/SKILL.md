@@ -2,7 +2,7 @@
 name: "pushover-notify"
 description: "MANDATORY STOP-BOUNDARY NOTIFICATION: Activate ONLY and NECESSARILY whenever the agentic workflow is about to pause or stop, either to ask the user for input, clarification, or approval, or immediately before completing or terminating the agentic workflow, to notify an unsupervised user via cli-skills pushover that intervention or review is required. Never activate during intermediate autonomous steps."
 argument-hint: "Notify an unsupervised user via Pushover before pausing for input or ending an agentic workflow"
-version: "0.14.1"
+version: "0.15.0"
 usage: >
   Activate exclusively and mandatorily at agentic stop boundaries: immediately
   before pausing to ask the user for input, clarification, or approval, or
